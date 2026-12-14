@@ -447,10 +447,10 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
           />
           <Button plain name="Reminders" icon={Bell} on={() => showReminders(true)} />
           <Button
-            icon={Settings2}
+            plain
             name="Preferences"
+            icon={Settings2}
             on={() => router.push("/preferences")}
-            style={{ borderRadius: 24, backgroundColor: "#262931" }}
           />
         </View>
       </View>
