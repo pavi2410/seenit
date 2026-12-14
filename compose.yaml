@@ -1,0 +1,15 @@
+name: seenit-dev
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: seenit_local
+      POSTGRES_DB: seenit
+    ports: ["127.0.0.1:55437:5432"]
+    volumes: [seenitpg:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d seenit"]
+      interval: 2s
+      retries: 15
+volumes:
+  seenitpg:

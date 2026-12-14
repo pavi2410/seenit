@@ -1,0 +1,1 @@
+direct_url: ${DATABASE_URL:-postgres://postgres:seenit_local@127.0.0.1:55437/seenit}

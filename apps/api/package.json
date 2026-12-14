@@ -1,0 +1,23 @@
+{
+  "name": "@seenit/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun src/index.ts",
+    "worker": "bun src/worker.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@seenit/core": "workspace:*",
+    "better-auth": "latest",
+    "hono": "latest",
+    "pg": "latest",
+    "pg-boss": "latest",
+    "reylo": "0.11.1",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "@types/pg": "latest",
+    "typescript": "rc"
+  }
+}

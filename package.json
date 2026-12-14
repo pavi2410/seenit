@@ -1,0 +1,25 @@
+{
+  "name": "seenit",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "infra",
+    "packages/*"
+  ],
+  "scripts": {
+    "web": "cd apps/client && bun run web",
+    "start": "cd apps/client && bun run start",
+    "api": "cd apps/api && bun run start",
+    "worker": "cd apps/api && bun run worker",
+    "lint": "oxlint apps infra packages",
+    "fmt": "oxfmt apps infra packages",
+    "check": "tsc -p apps/client && tsc -p infra && cd apps/api && bun run check"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/node": "latest",
+    "oxfmt": "latest",
+    "oxlint": "latest",
+    "typescript": "^7.0.2"
+  }
+}

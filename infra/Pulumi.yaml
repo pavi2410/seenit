@@ -1,0 +1,3 @@
+name: seenit
+description: Single Graviton application host and private PostgreSQL
+runtime: bun

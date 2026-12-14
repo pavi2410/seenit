@@ -1,0 +1,8 @@
+{
+  "name": "@seenit/infra",
+  "private": true,
+  "dependencies": {
+    "@pulumi/aws": "latest",
+    "@pulumi/pulumi": "latest"
+  }
+}
