@@ -5,7 +5,7 @@
   "scripts": {
     "start": "bun src/index.ts",
     "worker": "bun src/worker.ts",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit --runExternalCode"
   },
   "dependencies": {
     "@seenit/core": "workspace:*",

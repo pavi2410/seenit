@@ -1,0 +1,192 @@
+import type { Title, Offer, Episode } from "@seenit/core";
+import { z } from "zod";
+import { localDay } from "@seenit/core";
+const cache = new Map<string, { expires: number; result: Promise<unknown> }>();
+async function get<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+  const token = process.env.TMDB_TOKEN;
+  if (!token) throw Error("TMDB_TOKEN is missing");
+  const found = cache.get(path);
+  if (found && found.expires > Date.now()) return found.result as Promise<T>;
+  if (cache.size >= 1000) cache.delete(cache.keys().next().value!);
+  const result = fetch("https://api.themoviedb.org/3/" + path, {
+    headers: { Authorization: "Bearer " + token },
+    signal: AbortSignal.timeout(12000),
+  })
+    .then(async (res) => {
+      if (!res.ok) throw Error("TMDB returned " + res.status);
+      return schema.parse(await res.json());
+    })
+    .catch((error) => {
+      cache.delete(path);
+      throw error;
+    });
+  cache.set(path, { expires: Date.now() + 900000, result });
+  return result;
+}
+const provider = z.object({ provider_name: z.string() });
+const offers = z.object({
+  results: z.record(
+    z.string(),
+    z.object({
+      link: z.string().optional(),
+      flatrate: provider.array().optional(),
+      rent: provider.array().optional(),
+      buy: provider.array().optional(),
+    }),
+  ),
+});
+function normalize(name: string) {
+  return name.replace(/^Amazon Prime Video$/, "Prime Video").replace(/^Apple TV\+$/, "Apple TV");
+}
+export function extract(o: z.infer<typeof offers> | undefined, country: string): Offer {
+  const row = o?.results[country];
+  const names = (k: "flatrate" | "rent" | "buy") =>
+    row?.[k]?.map((x) => normalize(x.provider_name)) ?? [];
+  return {
+    included: names("flatrate"),
+    rent: names("rent"),
+    buy: names("buy"),
+    url: row?.link ?? "",
+  };
+}
+const name = z.object({ name: z.string() });
+const record = z.object({
+  title: z.string().optional(),
+  name: z.string().optional(),
+  id: z.number(),
+  media_type: z.string().optional(),
+  release_date: z.string().nullish(),
+  first_air_date: z.string().nullish(),
+  overview: z.string().nullish(),
+  vote_average: z.number().nullish(),
+  poster_path: z.string().nullish(),
+  backdrop_path: z.string().nullish(),
+  original_language: z.string().optional(),
+  genres: name.array().optional(),
+  runtime: z.number().nullish(),
+  episode_run_time: z.number().array().optional(),
+  credits: z
+    .object({ cast: name.array(), crew: name.extend({ job: z.string() }).array() })
+    .optional(),
+  videos: z
+    .object({ results: z.object({ key: z.string(), site: z.string(), type: z.string() }).array() })
+    .optional(),
+  seasons: z
+    .object({
+      season_number: z.number(),
+      episode_count: z.number(),
+      air_date: z.string().nullish(),
+    })
+    .array()
+    .optional(),
+  next_episode_to_air: z
+    .object({
+      season_number: z.number(),
+      episode_number: z.number(),
+      air_date: z.string().nullish(),
+    })
+    .nullish(),
+  "watch/providers": offers.optional(),
+});
+type Entry = z.infer<typeof record>;
+export function normalizeTitle(m: Entry, series: boolean): Title {
+  const date = (series ? m.first_air_date : m.release_date) || "";
+  const image = (path?: string | null, size = "w500") =>
+    path ? "https://image.tmdb.org/t/p/" + size + path : "";
+  const episodes: Episode[] = [];
+  for (const season of m.seasons ?? []) {
+    if (!season.season_number) continue;
+    for (let i = 1; i <= season.episode_count; i++) {
+      const next = m.next_episode_to_air;
+      const future =
+        next && next.season_number === season.season_number && i >= next.episode_number;
+      const air = future ? (i === next.episode_number ? next.air_date : null) : season.air_date;
+      episodes.push({ s: season.season_number, e: i, date: air || "" });
+    }
+  }
+  const lang = m.original_language || "en";
+  return {
+    id: (series ? "tv-" : "movie-") + m.id,
+    name: m.title ?? m.name ?? "",
+    year: Number(date.slice(0, 4)),
+    date,
+    series,
+    lang: new Intl.DisplayNames(["en"], { type: "language" }).of(lang) ?? lang,
+    genres:
+      m.genres?.map((x) =>
+        x.name.replace("Science Fiction", "Sci-Fi").replace("Sci-Fi & Fantasy", "Sci-Fi"),
+      ) ?? [],
+    cast: m.credits?.cast.slice(0, 10).map((x) => x.name) ?? [],
+    director: m.credits?.crew.find((x) => x.job === "Director")?.name ?? "",
+    minutes: m.runtime || m.episode_run_time?.[0] || 0,
+    rating: m.vote_average?.toFixed(1) ?? "",
+    overview: m.overview || "",
+    image: image(m.backdrop_path, "w1280") || image(m.poster_path),
+    poster: image(m.poster_path),
+    episodes,
+    trailer: m.videos?.results.find((x) => x.site === "YouTube" && x.type === "Trailer")?.key ?? "",
+  };
+}
+export async function detail(id: string, country: string, season?: number) {
+  if (!/^(tv|movie)-\d+$/.test(id)) throw Error("Invalid title id");
+  const path = id.replace("-", "/");
+  const m = await get(path + "?append_to_response=credits,videos,watch/providers", record);
+  const title = normalizeTitle(m, id.startsWith("tv-"));
+  let listing = m["watch/providers"];
+  if (title.series && season) {
+    const base = path + "/season/" + season;
+    const [schedule, providers] = await Promise.all([
+      get(
+        base,
+        z.object({
+          episodes: z
+            .object({ episode_number: z.number(), air_date: z.string().nullish() })
+            .array(),
+        }),
+      ),
+      get(base + "/watch/providers", offers),
+    ]);
+    listing = providers;
+    for (const ep of title.episodes)
+      if (ep.s === season)
+        ep.date = schedule.episodes.find((x) => x.episode_number === ep.e)?.air_date ?? "";
+  }
+  return { title, offer: extract(listing, country) };
+}
+const list = z.object({ results: record.array() });
+export async function catalog(country: string, q: string) {
+  const today = localDay();
+  const paths = q
+    ? ["search/multi?query=" + encodeURIComponent(q)]
+    : [
+        "trending/all/week",
+        "discover/movie?with_original_language=hi&region=" + country,
+        "discover/movie?primary_release_date.gte=" + today + "&region=" + country,
+        "discover/tv?first_air_date.gte=" + today,
+        "discover/tv?with_origin_country=IN",
+      ];
+  const results = await Promise.all(paths.map((path) => get(path, list)));
+  const ids = [
+    ...new Set(
+      results.flatMap((value, i) =>
+        value.results
+          .filter((t) => t.poster_path && t.media_type !== "person")
+          .slice(0, q ? 14 : i === 0 ? 9 : 4)
+          .map((t) => (t.media_type || (i > 2 ? "tv" : "movie")) + "-" + t.id),
+      ),
+    ),
+  ];
+  const entries = [];
+  for (let i = 0; i < ids.length; i += 5) {
+    const chunk = await Promise.all(
+      ids.slice(i, i + 5).map((id) => detail(id, country).catch(() => null)),
+    );
+    for (const v of chunk) if (v) entries.push(v);
+  }
+  if (ids.length && !entries.length) throw Error("Failed to load title data");
+  return {
+    titles: entries.map((x) => x.title),
+    offers: Object.fromEntries(entries.map((x) => [x.title.id, x.offer])),
+    services: [...new Set(entries.flatMap((x) => x.offer.included))],
+  };
+}
