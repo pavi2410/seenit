@@ -36,7 +36,6 @@ export default function Layout() {
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: "#0c0d11" },
-            animation: "fade_from_bottom",
           }}
         >
           <Stack.Screen name="actor/[name]" options={{ animation: "none" }} />
