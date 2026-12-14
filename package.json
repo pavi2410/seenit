@@ -11,6 +11,9 @@
     "start": "cd apps/client && bun run start",
     "api": "cd apps/api && bun run start",
     "worker": "cd apps/api && bun run worker",
+    "db:migrate": "cd apps/api && bun node_modules/reylo/src/cli.js migrate dev",
+    "test:integration": "cd apps/api && bun src/integration.ts",
+    "verify": "bun run check && bun run lint && oxfmt --check apps infra packages && bun test packages/core apps/api/src && bun infra/verify.ts",
     "lint": "oxlint apps infra packages",
     "fmt": "oxfmt apps infra packages",
     "check": "tsc -p apps/client && tsc -p infra && cd apps/api && bun run check"
