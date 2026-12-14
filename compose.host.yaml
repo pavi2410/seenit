@@ -1,0 +1,23 @@
+name: seenit
+x-backend: &backend
+  image: ${SEENIT_IMAGE:?Set the ARM64 ECR image tag}
+  restart: unless-stopped
+  env_file: .env.host
+  platform: linux/arm64
+  logging:
+    driver: local
+services:
+  api:
+    <<: *backend
+  worker:
+    <<: *backend
+    command: ["bun","src/worker.ts"]
+  proxy:
+    image: caddy:2-alpine
+    command: ["caddy","reverse-proxy","--from","${SEENIT_DOMAIN:?Set API domain}","--to","api:3400"]
+    restart: unless-stopped
+    ports: ["80:80","443:443"]
+    volumes: [certs:/data,config:/config]
+volumes:
+  certs:
+  config:
