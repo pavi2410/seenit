@@ -92,7 +92,7 @@ export function continuing(t: Title, p: Profile, day = localDay()) {
     !!p.progress[t.id] &&
     !complete(t, p) &&
     !p.paused.includes(t.id) &&
-    (!t.series || (!!next(t, p) && next(t, p).date <= day))
+    (!t.series || (!!next(t, p)?.date && next(t, p).date <= day))
   );
 }
 export function progress(p: Profile, t: Title, index: number, minute = 0): Profile {
@@ -129,6 +129,7 @@ export function rank(items: Title[], p: Profile, now = Date.now()) {
         !p.hidden.includes(t.id) &&
         !p.progress[t.id] &&
         !p.liked.includes(t.id) &&
+        !!t.date &&
         t.date <= localDay(now),
     )
     .map((t) => {

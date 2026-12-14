@@ -1,3 +1,4 @@
+import { Account, Inbox } from "./account";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View, Pressable, Modal, ScrollView, useWindowDimensions } from "react-native";
@@ -134,9 +135,16 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
     const t = setInterval(() => setToday(localDay()), 60000);
     return () => clearInterval(t);
   }, []);
+  const health = useQuery({
+    queryKey: ["api-health"],
+    queryFn: () => api<{ catalog: boolean }>("/health"),
+    enabled: !!url,
+    retry: false,
+  });
+  const connected = !!health.data?.catalog;
   const remote = useQuery({
     queryKey: ["titles", p.country, q, p.services],
-    enabled: !!url,
+    enabled: connected,
     queryFn: () =>
       api<Remote>(
         "/catalog?country=" +
@@ -148,10 +156,44 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
       ),
   });
   const live = remote.data;
+  const tracked = [
+    ...new Set([...p.following, ...p.queue, ...p.saved, ...p.liked, ...Object.keys(p.progress)]),
+  ].sort();
+  const trackedTitles = useQuery({
+    queryKey: ["tracked", p.country, tracked],
+    enabled: connected && tracked.length > 0,
+    queryFn: async () => {
+      const result: { title: Title; offer: Offer }[] = [];
+      for (let i = 0; i < tracked.length; i += 4) {
+        const group = await Promise.all(
+          tracked
+            .slice(i, i + 4)
+            .map((id) =>
+              api<{ title: Title; offer: Offer }>("/title/" + id + "?country=" + p.country).catch(
+                () => null,
+              ),
+            ),
+        );
+        for (const item of group) if (item) result.push(item);
+      }
+      return result;
+    },
+  });
+  const trackedData = trackedTitles.data ?? [];
   const items = [
-    ...new Map([...extra, ...(live?.titles ?? catalog)].map((t) => [t.id, t])).values(),
+    ...new Map(
+      [
+        ...catalog.filter((t) => tracked.includes(t.id)),
+        ...extra,
+        ...(live?.titles ?? catalog),
+        ...trackedData.map((x) => x.title),
+      ].map((t) => [t.id, t]),
+    ).values(),
   ];
-  const offers = (t: Title) => (url ? live?.offers[t.id] : sampleOffer(t.id, p.country));
+  const offers = (t: Title) =>
+    connected
+      ? (live?.offers[t.id] ?? trackedData.find((x) => x.title.id === t.id)?.offer)
+      : sampleOffer(t.id, p.country);
   const matches = (t: Title) =>
     !p.only || !p.services.length || offers(t)?.included.some((s) => p.services.includes(s));
   const allowed = items.filter(matches);
@@ -357,6 +399,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
         />
       </Section>
       <Toggle text="Title themes" value={p.immersive} on={(v) => set({ immersive: v })} />
+      {!!url && <Account />}
       {p.sample && (
         <Button
           text={confirm ? "Confirm clear library and plans" : "Start fresh without demo history"}
@@ -424,7 +467,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
               {actor || pages[page]}
             </T>
           )}
-          {remote.isError && (
+          {(health.isError || remote.isError) && (
             <T color="#efbc75">Live catalogue unavailable. Showing cached or sample titles.</T>
           )}
           {page === 0 && <Home items={items} allowed={allowed} p={p} act={act} width={w} />}
@@ -550,7 +593,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
           )}
           <View style={{ ...wrap, justifyContent: "space-between", marginTop: 10 }}>
             <T size={12} color={dim}>
-              {!url ? "Sample catalogue · Cinemeta" : "TMDB · JustWatch"}
+              {!live ? "Sample catalogue · Cinemeta" : "TMDB · JustWatch"}
               {p.sample ? "   /   Demo profile" : ""}
             </T>
             <Button
@@ -620,6 +663,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                 <Details
                   key={title.id}
                   initial={title}
+                  connected={connected}
                   act={act}
                   close={close}
                   actor={(v) => {
@@ -630,6 +674,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                 />
               ) : (
                 <Section title="Reminders">
+                  {!!url && <Inbox />}
                   {planned.map((t) => line(t, stamp(p.plans[t.id])))}
                   {events
                     .filter((e) => p.following.includes(e.t.id))

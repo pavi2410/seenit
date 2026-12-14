@@ -12,7 +12,7 @@ export const useLibrary = create<{
 }>()(
   persist(
     (set) => ({
-      p: fresh(true),
+      p: fresh(!url),
       extra: [],
       set: (change, title) =>
         set((s) => ({
@@ -52,7 +52,11 @@ export const services = [
 export const toggle = (list: string[], id: string) =>
   list.includes(id) ? list.filter((v) => v !== id) : [...list, id];
 export const time = (min: number) =>
-  min > 59 ? Math.floor(min / 60) + "h " + (min % 60 ? (min % 60) + "m" : "") : min + "m";
+  !min
+    ? "Movie"
+    : min > 59
+      ? Math.floor(min / 60) + "h " + (min % 60 ? (min % 60) + "m" : "")
+      : min + "m";
 export const stamp = (n: number) =>
   new Date(n).toLocaleString("en-US", {
     month: "short",
@@ -74,6 +78,7 @@ export const label = (t: Title, i: number) =>
     : "Movie";
 export const sampleOffer = (id: string, country: string): Offer => {
   const idx = Number(id.split("-")[1]);
+  if ([1170608, 1003596].includes(idx)) return { included: [], rent: [], buy: [], url: "" };
   const international = country === "US" ? 5 : country === "IN" ? 2 : 4;
   const provider =
     id === "tv-95396"

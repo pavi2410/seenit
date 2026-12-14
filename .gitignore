@@ -6,3 +6,5 @@ dist/
 *.tsbuildinfo
 .DS_Store
 *.pem
+apps/client/ios/
+apps/client/android/

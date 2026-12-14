@@ -23,6 +23,7 @@
     "expo-router": "^58",
     "expo-sqlite": "^58",
     "expo-status-bar": "^58",
+    "expo-system-ui": "^58",
     "expo-widgets": "^58",
     "idb-keyval": "latest",
     "lucide-react-native": "latest",

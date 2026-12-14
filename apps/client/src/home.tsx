@@ -310,7 +310,9 @@ export function Home({
                     size={12}
                     weight="bold"
                   >
-                    {Math.max(0, x.minutes - progress.minute)}m left
+                    {x.minutes
+                      ? Math.max(0, x.minutes - progress.minute) + "m left"
+                      : "In progress"}
                   </T>
                   <View
                     style={{
@@ -365,6 +367,12 @@ export function Home({
               Date.parse(t.date) >= Date.now() - 365 * 86400000 && Date.parse(t.date) <= Date.now(),
           )
           .sort((a, b) => b.date.localeCompare(a.date)),
+      )}
+      {strip(
+        "Coming soon",
+        items
+          .filter((t) => t.date > new Date().toISOString().slice(0, 10))
+          .sort((a, b) => a.date.localeCompare(b.date)),
       )}
       {strip("In your queue", p.queue.map((id) => items.find((t) => t.id === id)!).filter(Boolean))}
     </>

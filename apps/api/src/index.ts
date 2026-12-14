@@ -41,7 +41,7 @@ app.get("/title/:id", async (c) => {
     await detail(
       key.data,
       country.parse(c.req.query("country")),
-      z.coerce.number().int().positive().catch(1).parse(c.req.query("season")),
+      z.coerce.number().int().positive().optional().parse(c.req.query("season")),
     ),
   );
 });
