@@ -21,7 +21,7 @@ import {
   Trash2,
 } from "lucide-react-native";
 import { Host, Switch } from "@expo/ui";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { fresh, rank, localDay, complete, continuing, type Offer, type Title } from "@seenit/core";
 import {
   api,
@@ -33,26 +33,12 @@ import {
   toggle,
   countries,
   services,
-  sampleOffer,
   dateLabel,
 } from "./data";
-import {
-  Button,
-  Art,
-  Input,
-  Section,
-  T,
-  Chips,
-  lime,
-  ink,
-  dim,
-  panel,
-  row,
-  wrap,
-  open,
-} from "./ui";
-import { Home, Poster, type Actions } from "./home";
-import { Details } from "./details";
+import { Button, Art, Input, Section, T, Chips, lime, ink, dim, panel, row, wrap } from "./ui";
+import { Home, Poster } from "./home";
+import { useHealth, useActions } from "./actions";
+import { discover, lookup } from "./cinemeta";
 import { cancel, remind, snapshots } from "./device";
 const pages = ["Home", "Discover", "Queue", "Calendar", "Library"];
 const icons = [House, Compass, ListVideo, CalendarDays, LibraryBig];
@@ -118,9 +104,16 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
     [genre, select] = useState(""),
     [query, search] = useState(""),
     [lib, shelf] = useState("Saved");
-  const [title, show] = useState<Title>(),
-    [toast, note] = useState(""),
-    [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const actions = useActions();
+  const { note, queue, toast } = actions;
+  const act = {
+    ...actions,
+    show: (t: Title, plan = false) => {
+      close();
+      actions.show(t, plan);
+    },
+  };
   const { p, set, extra } = useLibrary();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [q, commit] = useState("");
@@ -129,26 +122,17 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   const [spoken, speak] = useState("");
   const [unseen, onlyUnseen] = useState(false);
   const [pickIndex, choose] = useState(0);
-  const [planImmediately, startPlan] = useState(false);
+
   const [today, setToday] = useState(localDay());
   useEffect(() => {
     const t = setTimeout(() => commit(query.trim()), 350);
     return () => clearTimeout(t);
   }, [query]);
   useEffect(() => {
-    const t = setTimeout(() => note(""), 2800);
-    return () => clearTimeout(t);
-  }, [toast]);
-  useEffect(() => {
     const t = setInterval(() => setToday(localDay()), 60000);
     return () => clearInterval(t);
   }, []);
-  const health = useQuery({
-    queryKey: ["api-health"],
-    queryFn: () => api<{ catalog: boolean }>("/health"),
-    enabled: !!url,
-    retry: false,
-  });
+  const health = useHealth();
   const connected = !!health.data?.catalog;
   const remote = useQuery({
     queryKey: ["titles", p.country, actor || q],
@@ -157,8 +141,28 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
       api<Remote>("/catalog?country=" + p.country + "&q=" + encodeURIComponent(actor || q)),
   });
   const live = remote.data;
+  const term = q.length >= 2 ? q : "";
+  const browse = useInfiniteQuery({
+    queryKey: ["cinemeta", term],
+    enabled: (!connected || remote.isError) && (page === 0 || page === 1 || page === 3),
+    queryFn: ({ pageParam, signal }) => discover(term, pageParam, signal),
+    initialPageParam: 0,
+    getNextPageParam: (last, _, offset) => (last.more ? offset + 50 : undefined),
+    staleTime: 1000 * 60 * 20,
+  });
+  const results = browse.data?.pages.flatMap((page) => page.titles) ?? [];
+  const searching = page === 1 && !!query.trim();
+  const [visible, limitGrid] = useState(30);
+  useEffect(() => limitGrid(30), [query, category, genre, spoken, limit, unseen, lib, actor]);
   const tracked = [
-    ...new Set([...p.following, ...p.queue, ...p.saved, ...p.liked, ...Object.keys(p.progress)]),
+    ...new Set([
+      ...p.following,
+      ...p.queue,
+      ...p.saved,
+      ...p.liked,
+      ...p.hidden,
+      ...Object.keys(p.progress),
+    ]),
   ].sort();
   const trackedTitles = useQuery({
     queryKey: ["tracked", p.country, tracked],
@@ -181,12 +185,30 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
     },
   });
   const trackedData = trackedTitles.data ?? [];
+  const missing = tracked.filter(
+    (id) => id.includes("-tt") && !extra.some((t) => t.id === id && !!t.overview),
+  );
+  const recovered = useQuery({
+    queryKey: ["restored", missing],
+    enabled: !connected && !!missing.length,
+    queryFn: async ({ signal }) => {
+      const titles: Title[] = [];
+      for (let i = 0; i < missing.length && !signal.aborted; i += 4) {
+        const batch = await Promise.all(
+          missing.slice(i, i + 4).map((id) => lookup(id, signal).catch(() => null)),
+        );
+        for (const t of batch) if (t) titles.push(t);
+      }
+      return titles;
+    },
+  });
   const items = [
     ...new Map(
       [
-        ...catalog.filter((t) => tracked.includes(t.id)),
+        ...(live?.titles ?? results),
+        ...catalog.filter((t) => !live || tracked.includes(t.id)),
         ...extra,
-        ...(live?.titles ?? catalog),
+        ...(recovered.data ?? []),
         ...trackedData.map((x) => x.title),
       ].map((t) => [t.id, t]),
     ).values(),
@@ -194,9 +216,12 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   const offers = (t: Title) =>
     connected
       ? (live?.offers[t.id] ?? trackedData.find((x) => x.title.id === t.id)?.offer)
-      : sampleOffer(t.id, p.country);
+      : undefined;
   const matches = (t: Title) =>
-    !p.only || !p.services.length || offers(t)?.included.some((s) => p.services.includes(s));
+    !connected ||
+    !p.only ||
+    !p.services.length ||
+    offers(t)?.included.some((s) => p.services.includes(s));
   const allowed = items.filter(matches);
   const planned = items.filter((t) => p.plans[t.id]).sort((a, b) => p.plans[a.id] - p.plans[b.id]);
   const watching = items
@@ -218,7 +243,6 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   function close() {
     modal("");
     setConfirm(false);
-    startPlan(false);
   }
   function navigate(i: number) {
     close();
@@ -233,34 +257,6 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
     select("");
     scroll.current?.scrollTo({ y: 0, animated: false });
   }
-  function queue(t: Title) {
-    const removing = p.queue.includes(t.id);
-    const plans = { ...p.plans };
-    if (removing) {
-      delete plans[t.id];
-      void cancel(t.id);
-    }
-    set({ queue: toggle(p.queue, t.id), plans }, t);
-    note(removing ? "Removed from queue" : "Added to queue");
-  }
-  const act: Actions = {
-    show: (t) => {
-      show(t);
-      modal("details");
-    },
-    queue,
-    save: (t) => {
-      set({ saved: toggle(p.saved, t.id) }, t);
-      note(p.saved.includes(t.id) ? "Removed from library" : "Saved to library");
-    },
-    trailer: (t) =>
-      open(
-        t.trailer
-          ? "https://www.youtube.com/watch?v=" + t.trailer
-          : "https://www.youtube.com/results?search_query=" +
-              encodeURIComponent(t.name + " " + t.year + " official trailer"),
-      ),
-  };
   const tabs = pages.map((name, i) => {
     const Icon = icons[i];
     const color = page === i ? lime : dim;
@@ -298,6 +294,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
         })),
     ])
     .sort((a, b) => a.date.localeCompare(b.date));
+  const hits = new Set((live?.titles ?? results).map((t) => t.id));
   const find = items.filter((t) => {
     if (!matches(t) && t.name.toLowerCase() !== query.trim().toLowerCase()) return false;
     if (limit !== "Any length" && (!t.minutes || t.minutes > parseInt(limit))) return false;
@@ -309,20 +306,29 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
       .includes(query.toLowerCase().trim());
     return (
       (!actor || t.cast.includes(actor)) &&
-      hit &&
+      (hit || (searching && !!term && q === query.trim() && hits.has(t.id))) &&
       (!genre || t.genres.includes(genre)) &&
       (category === "All" ||
         (category === "Movies" && !t.series) ||
         (category === "Series" && t.series) ||
         (category === "Bollywood" && t.lang === "Hindi") ||
         (category === "Hollywood" && t.lang === "English") ||
-        (category === "Global" && !["English", "Hindi"].includes(t.lang)) ||
+        (category === "Global" && !!t.lang && !["English", "Hindi"].includes(t.lang)) ||
         (category === "Upcoming" && events.some((e) => e.t.id === t.id)) ||
         (category === "Recent" &&
           t.date <= today &&
           t.date >= localDay(Date.now() - 365 * 86400000)))
     );
   });
+  if (searching) {
+    const score = (t: Title) =>
+      t.name.toLowerCase() === query.trim().toLowerCase()
+        ? 0
+        : t.name.toLowerCase().startsWith(query.trim().toLowerCase())
+          ? 1
+          : 2;
+    find.sort((a, b) => score(a) - score(b));
+  }
   const filterCount =
     Number(!!spoken) + Number(!!genre) + Number(limit !== "Any length") + Number(unseen);
   const tonight = page === 1 ? rank(items, p).filter((r) => find.includes(r.t)) : [];
@@ -344,11 +350,12 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   function grid(ts: Title[]) {
     return ts.length ? (
       <View style={{ ...wrap, alignItems: "flex-start", gap: 16, rowGap: 26 }}>
-        {ts.map((t) => (
+        {ts.slice(0, visible).map((t) => (
           <Poster key={t.id} t={t} width={Math.floor((w + 16) / cols) - 16} p={p} act={act} />
         ))}
+        {ts.length > visible && <Button text="Show more" on={() => limitGrid(visible + 30)} />}
       </View>
-    ) : (
+    ) : searching && (browse.isFetching || remote.isFetching || query.trim() !== q) ? null : (
       <T color={dim}>No titles here yet. Try another filter or explore Discover.</T>
     );
   }
@@ -396,7 +403,11 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
           chosen={p.services}
           on={(v) => set({ services: toggle(p.services, v) })}
         />
-        <Toggle text="My services only" value={p.only} on={(v) => set({ only: v })} />
+        {connected ? (
+          <Toggle text="My services only" value={p.only} on={(v) => set({ only: v })} />
+        ) : (
+          <T color={dim}>Subscription filters need a connected streaming catalogue.</T>
+        )}
       </Section>
       <Section title="Taste">
         <Chips
@@ -481,7 +492,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
             </T>
           )}
           {(health.isError || remote.isError) && (
-            <T color="#efbc75">Live catalogue unavailable. Showing cached or sample titles.</T>
+            <T color="#efbc75">Live catalogue unavailable. Using the public catalogue.</T>
           )}
           {page === 0 && <Home items={items} allowed={allowed} p={p} act={act} width={w} />}
           {page === 1 && (
@@ -563,7 +574,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                     />
                     <T weight="bold">Original language</T>
                     <Chips
-                      values={[...new Set(items.map((t) => t.lang))]}
+                      values={[...new Set(items.map((t) => t.lang).filter(Boolean))]}
                       chosen={[spoken]}
                       on={(v) => speak(spoken === v ? "" : v)}
                     />
@@ -595,7 +606,22 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                   </View>
                 )}
               </View>
+              {searching && (query.trim() !== q || browse.isFetching || remote.isFetching) && (
+                <T color={dim}>Searching movies and series…</T>
+              )}
+              {(browse.isError || browse.data?.pages.some((page) => page.partial)) && (
+                <View style={wrap}>
+                  <T color={dim}>Some online results are unavailable.</T>
+                  <Button small text="Retry" on={() => void browse.refetch()} />
+                </View>
+              )}
               {grid(find)}
+              {browse.hasNextPage && find.length <= visible && !searching && (
+                <Button
+                  text={browse.isFetchingNextPage ? "Loading…" : "Load more titles"}
+                  on={() => void browse.fetchNextPage()}
+                />
+              )}
             </>
           )}
           {page === 2 && (
@@ -630,8 +656,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                         name="Plan"
                         icon={CalendarDays}
                         on={() => {
-                          startPlan(true);
-                          act.show(t);
+                          act.show(t, true);
                         }}
                       />
                       <Button small name="Remove" icon={Trash2} on={() => queue(t)} />
@@ -707,7 +732,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
           )}
           <View style={{ ...wrap, justifyContent: "space-between", marginTop: 10 }}>
             <T size={12} color={dim}>
-              {!live ? "Sample catalogue · Cinemeta" : "TMDB · JustWatch"}
+              {live ? "TMDB · JustWatch" : browse.data ? "Cinemeta" : "Saved catalogue"}
               {p.sample ? "   /   Demo profile" : ""}
             </T>
             <Button
@@ -730,23 +755,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
           {tabs}
         </View>
       )}
-      {!!toast && (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            alignSelf: "center",
-            bottom: 90,
-            padding: 14,
-            backgroundColor: lime,
-            borderRadius: 16,
-          }}
-        >
-          <T color={ink} weight="bold">
-            {toast}
-          </T>
-        </View>
-      )}
+      {toast}
       <Modal visible={!!mode} transparent animationType="fade" onRequestClose={close}>
         <View
           style={{
@@ -771,25 +780,11 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
             }}
           >
             <ScrollView
-              key={mode === "details" ? title?.id : mode}
+              key={mode}
               contentContainerStyle={{ padding: 22, gap: 21, paddingBottom: 42 }}
             >
               {mode === "prefs" ? (
                 preferences
-              ) : mode === "details" && title ? (
-                <Details
-                  key={title.id}
-                  initial={title}
-                  planImmediately={planImmediately}
-                  connected={connected}
-                  act={act}
-                  close={close}
-                  actor={(v) => {
-                    close();
-                    router.push({ pathname: "/discover", params: { person: v } });
-                  }}
-                  offer={offers(title)}
-                />
               ) : (
                 <Section title="Reminders">
                   {!!url && <Inbox />}

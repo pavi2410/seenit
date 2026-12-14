@@ -28,7 +28,7 @@ const country = z
   .string()
   .regex(/^[A-Z]{2}$/)
   .catch("IN");
-const id = z.string().regex(/^(movie|tv)-\d{1,10}$/);
+const id = z.string().regex(/^(movie|tv)-(?:\d{1,10}|tt\d{5,12})$/);
 app.get("/catalog", async (c) => {
   const q = c.req.query("q")?.trim() || "";
   if (q.length > 120) return c.json({ error: "Query too long" }, 400);

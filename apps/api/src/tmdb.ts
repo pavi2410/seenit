@@ -128,10 +128,22 @@ export function normalizeTitle(m: Entry, series: boolean): Title {
   };
 }
 export async function detail(id: string, country: string, season?: number) {
-  if (!/^(tv|movie)-\d+$/.test(id)) throw Error("Invalid title id");
-  const path = id.replace("-", "/");
+  if (!/^(tv|movie)-(?:\d{1,10}|tt\d{5,12})$/.test(id)) throw Error("Invalid title id");
+  const [kind, key] = id.split("-");
+  let path = id.replace("-", "/");
+  if (key.startsWith("tt")) {
+    const hit = z.object({ id: z.number() }).array();
+    const ids = await get(
+      "find/" + key + "?external_source=imdb_id",
+      z.object({ movie_results: hit, tv_results: hit }),
+    );
+    const found = (kind === "tv" ? ids.tv_results : ids.movie_results)[0];
+    if (!found) throw Error("No TMDB match");
+    path = kind + "/" + found.id;
+  }
   const m = await get(path + "?append_to_response=credits,videos,watch/providers", record);
   const title = normalizeTitle(m, id.startsWith("tv-"));
+  title.id = id;
   let listing = m["watch/providers"];
   if (title.series && season) {
     const base = path + "/season/" + season;

@@ -1,5 +1,5 @@
 import { allo } from "../font";
-import { Slot } from "expo-router";
+import { Stack } from "expo-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
@@ -13,7 +13,13 @@ export default function Layout() {
   return (
     <QueryClientProvider client={client}>
       <StatusBar style="light" />
-      <Slot />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: "#0c0d11" },
+          animation: "fade_from_bottom",
+        }}
+      />
     </QueryClientProvider>
   );
 }

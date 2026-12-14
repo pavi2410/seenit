@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { fresh, type Profile, type Title, type Offer } from "@seenit/core";
+import { fresh, type Profile, type Title } from "@seenit/core";
 import { storage } from "./device";
 import sample from "./sample.json";
 export const url = process.env.EXPO_PUBLIC_API_URL;
@@ -76,20 +76,6 @@ export const label = (t: Title, i: number) =>
       ? "S" + t.episodes[i].s + " E" + t.episodes[i].e
       : "Caught up"
     : "Movie";
-export const sampleOffer = (id: string, country: string): Offer => {
-  const idx = Number(id.split("-")[1]);
-  if ([1170608, 1003596].includes(idx)) return { included: [], rent: [], buy: [], url: "" };
-  const international = country === "US" ? 5 : country === "IN" ? 2 : 4;
-  const provider =
-    id === "tv-95396"
-      ? 3
-      : [1399, 693134, 94997].includes(idx)
-        ? international
-        : [66732, 79352, 1396, 119051].includes(idx)
-          ? 0
-          : [0, 1, international][idx % 3];
-  return { included: [services[provider]], rent: [], buy: [], url: "" };
-};
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url + path, { ...init, credentials: "include" });
   if (!r.ok) throw new Error("Request failed (" + r.status + ")");

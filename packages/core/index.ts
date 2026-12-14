@@ -6,6 +6,7 @@ export type Title = {
   series: boolean;
   date: string;
   lang: string;
+  origin?: string;
   genres: string[];
   cast: string[];
   director: string;
@@ -65,7 +66,7 @@ export function fresh(sample = false): Profile {
       (id, i) =>
         (profile.progress[id] = {
           index: [4, 11, 0, 3, 8][i],
-          minute: [23, 42, 54, 17, 39][i],
+          minute: 0,
           at: now - i * 1000,
         }),
     );
@@ -155,7 +156,11 @@ export function rank(items: Title[], p: Profile, now = Date.now()) {
             ? "More with " + top.actor
             : matches.length
               ? "For fans of " + matches[0]
-              : "Editor’s pick",
+              : p.languages.includes(t.lang)
+                ? "In " + t.lang
+                : t.genres[0]
+                  ? t.genres[0] + " pick"
+                  : "Top rated",
       };
     })
     .sort((a, b) => b.score - a.score);

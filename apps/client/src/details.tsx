@@ -1,14 +1,27 @@
 import { Collection } from "./collection";
-import { View, Platform } from "react-native";
+import { View, Platform, useWindowDimensions } from "react-native";
 import { useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { useQuery } from "@tanstack/react-query";
-import { Bookmark, Check, Plus, Play, Heart, Bell, CalendarDays } from "lucide-react-native";
-import { complete, localDay, progress, type Offer, type Title, type Profile } from "@seenit/core";
+import {
+  Bookmark,
+  Check,
+  Plus,
+  Play,
+  Heart,
+  Bell,
+  CalendarDays,
+  ListVideo,
+  Eye,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+} from "lucide-react-native";
+import { complete, localDay, type Offer, type Title, type Profile } from "@seenit/core";
 import { useLibrary, api, countries, time, label, stamp, toggle, dateLabel } from "./data";
 import { T, Button, Input, Chips, Section, Art, wrap, open, dim, lime } from "./ui";
 import { remind, cancel } from "./device";
-import type { Actions } from "./home";
+import type { Actions } from "./actions";
 const lore: Record<string, string[][]> = {
   "tv-1399": [
     [
@@ -160,6 +173,8 @@ export function Details({
   actor,
   offer,
   close,
+  gutter,
+  loading,
 }: {
   initial: Title;
   connected: boolean;
@@ -168,14 +183,20 @@ export function Details({
   actor: (v: string) => void;
   offer?: Offer;
   close: () => void;
+  gutter: number;
+  loading: boolean;
 }) {
   const { p, set } = useLibrary();
+  const { width } = useWindowDimensions();
   const id = initial.id;
   const rec = p.progress[id];
-  const [season, pick] = useState(initial.episodes[rec?.index ?? 0]?.s || 1);
+  const [selected, pick] = useState<number>();
+  const season =
+    selected ?? initial.episodes[rec?.index ?? 0]?.s ?? initial.episodes.at(-1)?.s ?? 1;
+  const [expanded, expand] = useState(false);
   const details = useQuery({
     queryKey: ["detail", id, season, p.country],
-    enabled: connected,
+    enabled: connected && initial.series,
     queryFn: () =>
       api<{ title: Title; offer: Offer }>(
         "/title/" + id + "?country=" + p.country + "&season=" + season,
@@ -183,7 +204,7 @@ export function Details({
   });
   const t = details.data?.title || initial;
   const update = (patch: Partial<Profile>) => set(patch, t);
-  const [min, edit] = useState(String(rec?.minute ?? 0));
+
   const done = complete(t, p);
   const [story, reveal] = useState("");
   const [scheduling, plan] = useState(planImmediately || !!p.plans[id]);
@@ -209,92 +230,237 @@ export function Details({
             ? "#aca2f3"
             : "#dd8a99"
     : lime;
-  function record(index: number, minute = 0) {
-    const patch = progress(p, t, index, minute);
-    if (!patch.plans[id]) void cancel(id);
-    update(patch);
-    edit(String(minute));
+  function record(index: number) {
+    act.record(t, index);
+    pick(undefined);
   }
   const current = rec?.index || 0;
   const next = t.episodes[current];
   const canWatch = t.series
     ? !!next?.date && next.date <= localDay()
-    : !!t.date && t.date <= localDay();
+    : t.date
+      ? t.date <= localDay()
+      : !!t.year && t.year < new Date().getFullYear();
   const saved = p.saved.includes(id),
     queued = p.queue.includes(id),
     liked = p.liked.includes(id),
     following = p.following.includes(id);
   return (
     <>
-      <View style={{ margin: -22, marginBottom: 0, height: 248 }}>
-        <Art uri={t.image} />
+      <View
+        style={{
+          marginHorizontal: -gutter,
+          minHeight: Math.min(480, Math.max(318, width * 0.66)),
+          justifyContent: "flex-end",
+          backgroundColor: accent + "15",
+          overflow: "hidden",
+        }}
+      >
+        <Art uri={t.image || t.poster} />
         <LinearGradient
-          colors={["transparent", accent + "26", "#14151a"]}
-          style={{ flex: 1, justifyContent: "flex-end", paddingHorizontal: 22, paddingBottom: 5 }}
-        >
+          pointerEvents="none"
+          colors={[
+            "#05060863",
+            "transparent",
+            p.immersive ? accent + "28" : "#09091144",
+            "#0c0d11e6",
+            "#0c0d11",
+          ]}
+          locations={[0, 0.27, 0.52, 0.84, 1]}
+          style={{ position: "absolute", inset: 0 }}
+        />
+        <View style={{ paddingHorizontal: gutter, paddingTop: 115, gap: 8 }}>
+          <T color={accent} weight="heavy" size={12} style={{ letterSpacing: 1.6 }}>
+            {t.series ? "SERIES" : "MOVIE"}
+            {t.year ? "   /   " + t.year : ""}
+          </T>
           <T
             variant="title"
             accessibilityRole="header"
-            size={30}
-            style={{ textShadowColor: "black", textShadowRadius: 10 }}
+            size={width > 800 ? 48 : 32}
+            style={{
+              lineHeight: width > 800 ? 56 : 39,
+              textShadowColor: "black",
+              textShadowRadius: 12,
+            }}
           >
             {t.name}
           </T>
-        </LinearGradient>
+          <T color="#e4e4ec" weight="bold">
+            {[
+              t.rating && "★ " + t.rating,
+              t.lang || t.origin,
+              t.series
+                ? t.episodes.length && t.episodes.at(-1)?.s + " seasons"
+                : t.minutes && time(t.minutes),
+              t.genres.slice(0, 2).join(" / "),
+            ]
+              .filter(Boolean)
+              .join("   ·   ")}
+          </T>
+        </View>
       </View>
-      <T color={accent} weight="bold">
-        {[
-          t.year,
-          t.lang,
-          t.series ? "Series" : time(t.minutes),
-          t.genres.slice(0, 2).join(" / "),
-          t.rating && "★ " + t.rating,
-        ]
-          .filter(Boolean)
-          .join("   ·   ")}
-      </T>
-      <T color="#d2d2da" style={{ lineHeight: 23 }}>
-        {t.overview}
-      </T>
+      <View style={{ gap: 12 }}>
+        <View style={wrap}>
+          {canWatch && !done && (
+            <Button
+              primary
+              style={{ backgroundColor: accent }}
+              icon={Check}
+              text={t.series ? "Watched " + label(t, current) : "Seen it"}
+              on={() => record(current + 1)}
+            />
+          )}
+          {!rec && canWatch && <Button text="Watching" icon={Eye} on={() => record(0)} />}
+          {done && (
+            <Button
+              active
+              text={t.series ? "Caught up" : "Watched"}
+              icon={Check}
+              on={() => expand(!expanded)}
+            />
+          )}
+          {t.series && !!t.episodes.length && (
+            <Button
+              text="Episodes"
+              icon={ListVideo}
+              active={expanded}
+              on={() => expand(!expanded)}
+            />
+          )}
+          {!!rec && !t.series && (
+            <Button
+              text="Progress"
+              icon={expanded ? ChevronUp : ChevronDown}
+              on={() => expand(!expanded)}
+            />
+          )}
+          {loading && !t.overview && <T color={dim}>Loading details…</T>}
+        </View>
+        {expanded && (
+          <View style={{ gap: 14, backgroundColor: accent + "10", borderRadius: 18, padding: 16 }}>
+            {t.series && !!t.episodes.length && (
+              <>
+                <T weight="bold">
+                  {current} of {t.episodes.length} episodes watched
+                </T>
+                <Chips
+                  values={[...new Set(t.episodes.map((ep) => "S" + ep.s))]}
+                  chosen={["S" + season]}
+                  on={(v) => pick(Number(v.slice(1)))}
+                />
+                <T color={dim} size={13}>
+                  Tap the last episode you finished to include all earlier ones.
+                </T>
+                <View style={wrap}>
+                  {t.episodes.map((ep, i) =>
+                    ep.s !== season ? null : !ep.date || ep.date > localDay() ? (
+                      <T key={i} color={dim}>
+                        E{ep.e} · {ep.date ? dateLabel(ep.date) : "TBA"}
+                      </T>
+                    ) : (
+                      <Button
+                        key={i}
+                        active={i < current}
+                        text={"E" + ep.e}
+                        icon={i < current ? Check : undefined}
+                        on={() => record(i + 1)}
+                      />
+                    ),
+                  )}
+                </View>
+                {canWatch && current + 1 < t.episodes.length && (
+                  <Button
+                    text="Mark all aired episodes watched"
+                    on={() => {
+                      const future = t.episodes.findIndex(
+                        (ep, i) => i >= current && (!ep.date || ep.date > localDay()),
+                      );
+                      record(future < 0 ? t.episodes.length : future);
+                    }}
+                  />
+                )}
+              </>
+            )}
+            {!!rec && (
+              <View style={wrap}>
+                {!done && (
+                  <Button
+                    small
+                    text={p.paused.includes(id) ? "Resume tracking" : "Pause tracking"}
+                    on={() => update({ paused: toggle(p.paused, id) })}
+                  />
+                )}
+                {current > 0 && t.series && (
+                  <Button small text="Undo last" on={() => record(current - 1)} />
+                )}
+                <Button
+                  small
+                  text="Clear progress"
+                  on={() => {
+                    const progress = { ...p.progress };
+                    delete progress[id];
+                    update({ progress, paused: p.paused.filter((x) => x !== id) });
+                    expand(false);
+                    pick(undefined);
+                  }}
+                />
+              </View>
+            )}
+          </View>
+        )}
+        <View style={{ ...wrap, gap: 8 }}>
+          <Button
+            icon={queued ? Check : Plus}
+            active={queued}
+            text={queued ? "In queue" : "Queue"}
+            on={() => act.queue(t)}
+          />
+          <Button
+            name={saved ? "Unsave" : "Save"}
+            icon={Bookmark}
+            active={saved}
+            on={() => act.save(t)}
+          />
+          <Button
+            name="Loved it"
+            active={liked}
+            icon={Heart}
+            on={() => update({ liked: toggle(p.liked, id) })}
+          />
+          <Button
+            name={scheduling ? "Hide planner" : "Schedule"}
+            icon={CalendarDays}
+            active={scheduling}
+            on={() => plan(!scheduling)}
+          />
+          <Button
+            name={following ? "Unfollow releases" : "Follow releases"}
+            icon={Bell}
+            active={following}
+            on={() => {
+              if (following && upcoming) {
+                void cancel(id + upcoming);
+                say("");
+              }
+              update({ following: toggle(p.following, id) });
+              act.note(following ? "Unfollowed releases" : "Following new releases");
+            }}
+          />
+        </View>
+      </View>
+      {scheduling && <Plan t={t} p={p} update={update} />}
+      {!!t.overview && (
+        <T color="#d9d9e1" size={15} style={{ lineHeight: 24 }}>
+          {t.overview}
+        </T>
+      )}
       <View style={wrap}>
-        <Button
-          primary
-          style={{ backgroundColor: accent }}
-          icon={queued ? Check : Plus}
-          text={queued ? "In queue" : "Add to queue"}
-          on={() => act.queue(t)}
-        />
         <Button icon={Play} text="Trailer" on={() => act.trailer(t)} />
         <Button
-          icon={Bookmark}
-          active={saved}
-          name={saved ? "Unsave" : "Save"}
-          on={() => act.save(t)}
-        />
-        <Button
-          name="Loved it"
-          active={liked}
-          icon={Heart}
-          on={() => update({ liked: toggle(p.liked, id) })}
-        />
-        <Button
-          text={scheduling ? "Hide planner" : "Schedule"}
-          active={scheduling}
           icon={CalendarDays}
+          text={scheduling ? "Hide planner" : "Schedule"}
           on={() => plan(!scheduling)}
-        />
-        <Button
-          small
-          text={following ? "Following" : "Follow releases"}
-          icon={Bell}
-          active={following}
-          on={() => {
-            if (following && upcoming) {
-              void cancel(id + upcoming);
-              say("");
-            }
-            update({ following: toggle(p.following, id) });
-          }}
         />
       </View>
       {upcoming && (
@@ -324,15 +490,9 @@ export function Details({
           {!!notice && <T color={dim}>{notice}</T>}
         </View>
       )}
-      {scheduling && <Plan t={t} p={p} update={update} />}
       <Section title={"Where to watch · " + countries[p.country]}>
         {available ? (
           <>
-            {!connected && (
-              <T color={dim} size={12}>
-                Sample offers for preview · Connect TMDB for current availability
-              </T>
-            )}
             {(["included", "rent", "buy"] as const).map((k) =>
               available[k]?.length ? (
                 <View key={k} style={wrap}>
@@ -351,113 +511,36 @@ export function Details({
             )}
           </>
         ) : (
-          <T color={dim}>{details.isFetching ? "Checking listings…" : "No confirmed listings."}</T>
-        )}
-        <T size={12} color={dim}>
-          {connected ? "Streaming availability via JustWatch" : "Illustrative only"}{" "}
-          {t.series ? "· Season " + season : ""}
-        </T>
-      </Section>
-      <Section
-        title={
-          done
-            ? t.series
-              ? "Caught up"
-              : "Watched"
-            : t.series
-              ? "Progress · " + label(t, current)
-              : "Progress"
-        }
-      >
-        {!done && canWatch && (
-          <View style={wrap}>
-            <Button
-              text={t.series ? "Episode watched" : "Seen it"}
-              icon={Check}
-              primary
-              on={() => record(current + 1)}
-            />
-            <Input
-              accessibilityLabel="Minutes watched"
-              value={min}
-              onChangeText={edit}
-              keyboardType="number-pad"
-              style={{ width: 66 }}
-            />
-            <Button
-              text="Save minutes"
-              on={() => {
-                if (/^\d+$/.test(min))
-                  record(current, Math.min(Number(min), t.minutes ? t.minutes - 1 : 1440));
-              }}
-            />
-          </View>
-        )}
-        {!!rec && (
           <View style={wrap}>
             <T color={dim}>
-              {rec.minute
-                ? time(rec.minute) + " watched"
-                : t.series
-                  ? rec.index + " episodes watched"
-                  : done
-                    ? "Completed"
-                    : "Started"}
+              {details.isFetching ? "Checking listings…" : "No confirmed listings."}
             </T>
-            {!done && (
-              <Button
-                small
-                text={p.paused.includes(id) ? "Resume tracking" : "Pause tracking"}
-                on={() => update({ paused: toggle(p.paused, id) })}
-              />
-            )}
-            {current > 0 && <Button small text="Undo last" on={() => record(current - 1)} />}
             <Button
-              small
-              text="Clear progress"
-              on={() => {
-                const progress = { ...p.progress };
-                delete progress[id];
-                update({ progress });
-                edit("0");
-              }}
+              icon={ExternalLink}
+              text="Check JustWatch"
+              on={() =>
+                open(
+                  "https://www.justwatch.com/" +
+                    ({ GB: "uk", JP: "jp", KR: "kr" }[p.country] || p.country.toLowerCase()) +
+                    "/search?q=" +
+                    encodeURIComponent(t.name),
+                )
+              }
             />
           </View>
         )}
-        {t.series && (
-          <>
-            <Chips
-              values={[...new Set(t.episodes.map((ep) => "S" + ep.s))]}
-              chosen={["S" + season]}
-              on={(v) => pick(Number(v.slice(1)))}
-            />
-            <T size={12} color={dim}>
-              Choose the last episode you finished to mark everything through it watched.
-            </T>
-            <View style={wrap}>
-              {t.episodes.map((ep, i) =>
-                ep.s !== season ? null : !ep.date || ep.date > localDay() ? (
-                  <T key={i}>
-                    E{ep.e} · {ep.date ? dateLabel(ep.date) : "TBA"}
-                  </T>
-                ) : (
-                  <Button
-                    small
-                    key={i}
-                    active={i < current}
-                    text={"E" + ep.e}
-                    on={() => record(i + 1)}
-                  />
-                ),
-              )}
-            </View>
-          </>
+        {connected && (
+          <T color={dim} size={12}>
+            Streaming availability via JustWatch{t.series ? " · Season " + season : ""}
+          </T>
         )}
       </Section>
-      <Section title="Cast">
-        <Chips values={t.cast} chosen={p.actors} on={actor} />
-        {!!t.director && <T color={dim}>Directed by {t.director}</T>}
-      </Section>
+      {(!!t.cast.length || !!t.director) && (
+        <Section title="Cast">
+          <Chips values={t.cast} chosen={p.actors} on={actor} />
+          {!!t.director && <T color={dim}>Directed by {t.director}</T>}
+        </Section>
+      )}
       <Collection title={t} p={p} accent={accent} show={act.show} />
       {lore[world] && (
         <Section title="Explore the world">
