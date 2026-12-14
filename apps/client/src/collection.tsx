@@ -88,7 +88,17 @@ export function Collection({
   );
 }
 
-export function Related({ title, p, act }: { title: Title; p: Profile; act: Actions }) {
+export function Related({
+  title,
+  p,
+  act,
+  gutter,
+}: {
+  title: Title;
+  p: Profile;
+  act: Actions;
+  gutter: number;
+}) {
   const cache = useQueryClient();
   const recent = cache.getQueryData<InfiniteData<{ titles: Title[] }>>(["cinemeta", ""]);
   const remote = cache.getQueryData<{ titles: Title[] }>(["titles", p.country, ""]);
@@ -102,7 +112,7 @@ export function Related({ title, p, act }: { title: Title; p: Profile; act: Acti
   );
   if (!matches.length || (p.only && p.services.length && remote)) return null;
   return (
-    <Rail title="More like this" step={154}>
+    <Rail gutter={gutter} title="More like this" step={154}>
       {matches.map(({ t, reason }) => (
         <Poster quickAction={false} key={t.id} t={t} act={act} p={p} reason={reason} width={138} />
       ))}

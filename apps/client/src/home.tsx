@@ -100,7 +100,9 @@ export function Home({
   act: Actions;
   width: number;
 }) {
-  const small = useWindowDimensions().width < 800;
+  const { width: viewport } = useWindowDimensions();
+  const small = viewport < 800;
+  const gutter = (viewport - width) / 2;
   const ranked = rank(items, p).filter((x) => allowed.includes(x.t));
   const picks = ranked.filter((x) => !p.queue.includes(x.t.id));
   const plan = items
@@ -115,7 +117,7 @@ export function Home({
     : (width + 16) / Math.max(4, Math.floor(width / 175)) - 16;
   const strip = (heading: string, ts: Title[]) =>
     ts.length > 0 && (
-      <Rail title={heading} step={(poster + 16) * 2}>
+      <Rail gutter={gutter} title={heading} step={(poster + 16) * 2}>
         {ts.slice(0, 14).map((x) => (
           <Poster key={x.id} t={x} p={p} act={act} width={poster} />
         ))}
@@ -133,7 +135,7 @@ export function Home({
   return (
     <>
       {watching.length > 0 && (
-        <Rail title="Continue Watching" step={card + 16}>
+        <Rail gutter={gutter} title="Continue Watching" step={card + 16}>
           {watching.map((x) => {
             const index = p.progress[x.id].index;
             const ep = x.episodes[index];
@@ -252,7 +254,7 @@ export function Home({
         </Pressable>
       )}
       {picks.length > 0 ? (
-        <Rail title="Picked for you" step={(poster + 16) * 2}>
+        <Rail gutter={gutter} title="Picked for you" step={(poster + 16) * 2}>
           {picks.slice(0, 12).map(({ t, reason }) => (
             <Poster key={t.id} t={t} p={p} act={act} width={poster} reason={reason} />
           ))}

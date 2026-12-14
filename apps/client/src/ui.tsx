@@ -159,10 +159,12 @@ export function Rail({
   title,
   children,
   step,
+  gutter,
 }: {
   title: string;
   children: ReactNode;
   step: number;
+  gutter: number;
 }) {
   const ref = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [pos, set] = useState(0);
@@ -203,7 +205,8 @@ export function Rail({
         onContentSizeChange={(v) => end(v)}
         onScroll={(e) => set(e.nativeEvent.contentOffset.x)}
         scrollEventThrottle={60}
-        contentContainerStyle={{ gap: 16 }}
+        style={{ marginHorizontal: -gutter }}
+        contentContainerStyle={{ gap: 16, paddingHorizontal: gutter }}
       >
         {children}
       </ScrollView>

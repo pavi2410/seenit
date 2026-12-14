@@ -548,7 +548,7 @@ export function Details({
           ))}
         </View>
       )}
-      <Related title={t} p={p} act={act} />
+      <Related gutter={gutter} title={t} p={p} act={act} />
       {panel && (
         <Sheet title={panelTitle[panel]} subtitle={t.name} close={dismiss}>
           {panel === "schedule" && <Plan t={t} accent={accent} finish={finish} />}
