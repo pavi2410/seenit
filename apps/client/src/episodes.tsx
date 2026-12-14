@@ -148,9 +148,9 @@ export function Episodes({
   };
   const protectedDetails = !spoilers && !peek && typeof panel === "number" && panel > current;
   return (
-    <View style={{ gap: 4 }}>
-      <View style={{ ...row, justifyContent: "space-between", flexWrap: "wrap" }}>
-        <T variant="heading" size={22}>
+    <View>
+      <View style={{ ...row, justifyContent: "space-between", flexWrap: "wrap", minHeight: 44 }}>
+        <T variant="heading" size={21}>
           Episodes
         </T>
         {counts.size > 1 ? (
@@ -176,7 +176,7 @@ export function Episodes({
           </T>
         )}
       </View>
-      <View style={{ ...row, justifyContent: "space-between" }}>
+      <View style={{ ...row, justifyContent: "space-between", minHeight: 40 }}>
         <T size={13} color={dim}>
           {seen} of {rows.length} watched
         </T>
@@ -202,7 +202,7 @@ export function Episodes({
           backgroundColor: "#ffffff1a",
           borderRadius: 4,
           overflow: "hidden",
-          marginBottom: 5,
+          marginBottom: 4,
         }}
       >
         <View
@@ -227,8 +227,8 @@ export function Episodes({
             onPress={() => open(index)}
             style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
               ...row,
-              gap: width < 380 ? 8 : 13,
-              paddingVertical: 13,
+              gap: width < 380 ? 8 : 12,
+              paddingVertical: 16,
               borderBottomWidth: 1,
               borderColor: line,
               backgroundColor: pressed || hovered ? "#ffffff0b" : "transparent",
@@ -262,7 +262,7 @@ export function Episodes({
         );
       })}
       {pages > 1 && (
-        <View style={{ ...row, justifyContent: "space-between", paddingTop: 10 }}>
+        <View style={{ ...row, justifyContent: "space-between", paddingTop: 12 }}>
           <T color={dim} size={13}>
             Episodes {rows[page * pageSize]?.ep.e}–
             {rows[Math.min(rows.length, (page + 1) * pageSize) - 1]?.ep.e}
@@ -299,7 +299,7 @@ export function Episodes({
           subtitle={t.name}
           close={close}
         >
-          <View style={{ gap: 14, paddingTop: 10 }}>
+          <View style={{ gap: 14, paddingTop: 12 }}>
             {protectedDetails ? (
               <Item
                 title="Reveal episode details"

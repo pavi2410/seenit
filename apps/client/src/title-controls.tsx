@@ -108,12 +108,12 @@ export function Shortcut({
       onPress={on}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
         flex: 1,
-        minHeight: 66,
-        paddingVertical: 9,
+        minHeight: 56,
+        paddingVertical: 6,
         borderRadius: 12,
         alignItems: "center",
         justifyContent: "center",
-        gap: 6,
+        gap: 4,
         backgroundColor: pressed || hovered ? "#ffffff0e" : "transparent",
         opacity: pressed ? 0.65 : 1,
       })}

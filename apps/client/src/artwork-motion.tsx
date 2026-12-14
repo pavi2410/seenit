@@ -28,7 +28,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { ink } from "./ui";
+import { bannerPosition, ink } from "./ui";
 import { artworkFrame, visibleFrame, type Frame } from "./artwork-frame";
 
 const liftDuration = 85;
@@ -134,11 +134,11 @@ function MovingArtwork({ motion, done }: { motion: Motion; done: () => void }) {
           loading="eager"
           style={StyleSheet.absoluteFill}
         />
-        {hero && hero.uri !== card.uri && (
+        {hero && (hero.uri !== card.uri || (!targetRadius && to.width > to.height * 1.8)) && (
           <Animated.View style={[StyleSheet.absoluteFill, blend]}>
             <Image
               source={hero.uri}
-              contentPosition={targetRadius ? { top: "24%" } : "center"}
+              contentPosition={targetRadius ? { top: "24%" } : bannerPosition}
               contentFit="cover"
               loading="eager"
               style={StyleSheet.absoluteFill}

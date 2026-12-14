@@ -45,7 +45,7 @@ export default function TitleRoute() {
   const artwork = useArtworkTarget(id, t?.image || t?.poster || "");
 
   const { width } = useWindowDimensions();
-  const gutter = Math.max(18, (width - 980) / 2);
+  const gutter = Math.max(width >= 720 ? 32 : 18, (width - 980) / 2);
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: ink }}>
       <ScrollView
@@ -54,7 +54,11 @@ export default function TitleRoute() {
           artwork.scrollY.current = e.nativeEvent.contentOffset.y;
         }}
         scrollEventThrottle={32}
-        contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: 60, gap: 22 }}
+        contentContainerStyle={{
+          paddingHorizontal: gutter,
+          paddingBottom: 56,
+          gap: width >= 840 ? 36 : 28,
+        }}
       >
         {t ? (
           <Details

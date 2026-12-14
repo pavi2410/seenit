@@ -6,7 +6,7 @@ import { View, Pressable } from "react-native";
 import { Check, ChevronRight } from "lucide-react-native";
 import { type Title, type Profile, complete, localDay, related } from "@seenit/core";
 import { api, catalog, dateLabel, url } from "./data";
-import { Art, row, T, dim, Section, Rail } from "./ui";
+import { Art, row, T, dim, Rail } from "./ui";
 
 const collections = [
   {
@@ -41,18 +41,21 @@ export function Collection({
   if (!memberTitles?.length) return null;
   const count = memberTitles.filter((t) => complete(t, p)).length;
   return (
-    <Section
-      title={(remote.data?.name ?? group?.name) + " · " + count + " of " + memberTitles.length}
-    >
-      <T size={12} color={dim}>
-        Release order
-      </T>
+    <View style={{ gap: 12 }}>
+      <View style={{ gap: 4, marginBottom: 4 }}>
+        <T variant="heading" size={21}>
+          {remote.data?.name ?? group?.name}
+        </T>
+        <T size={13} color={dim}>
+          Release order · {count} of {memberTitles.length} watched
+        </T>
+      </View>
       {memberTitles.map((t, i) => (
         <ArtworkLink key={t.id} id={t.id} uri={t.poster} radius={5} onPress={() => show(t)}>
           {(node, press) => (
             <Pressable
               accessibilityRole="button"
-              style={row}
+              style={{ ...row, gap: 12 }}
               disabled={t.id === title.id}
               onPress={press}
             >
@@ -81,7 +84,7 @@ export function Collection({
           )}
         </ArtworkLink>
       ))}
-    </Section>
+    </View>
   );
 }
 

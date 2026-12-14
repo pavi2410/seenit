@@ -154,101 +154,87 @@ export function Cast({
     retry: false,
   });
   const tmdb = names.some((name) => !!title.castProfiles?.[name]?.photo);
-  if (!names.length && !title.director) return null;
+  if (!names.length) return null;
   const columns = Math.max(3, Math.floor((width + 12) / 116));
   const size = Math.floor((width + 12) / columns) - 12;
   return (
     <View style={{ gap: 12 }} onLayout={(e) => resize(e.nativeEvent.layout.width)}>
-      {!!names.length && (
-        <>
-          <View style={{ ...row, justifyContent: "space-between" }}>
-            <T variant="heading" size={21}>
-              Cast
-            </T>
-            {(tmdb || !!Object.keys(photos).length) && (
-              <Pressable hitSlop={8} accessibilityRole="button" onPress={() => show(true)}>
-                <T color={dim} size={12}>
-                  Photo credits
-                </T>
-              </Pressable>
-            )}
-          </View>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12, rowGap: 20 }}>
-            {names.map((name) => {
-              const profile = title.castProfiles?.[name],
-                favourite = favourites.includes(name);
-              const uri = profile?.photo || photos[name]?.url;
-              const openActor = () => {
-                const personId = profile?.personId?.toString();
-                cache.setQueryData(["actor-preview", name, personId], {
-                  title,
-                  portrait: photos[name],
-                });
-                router.push({
-                  pathname: "/actor/[name]",
-                  params: { name, ...(personId ? { personId } : {}) },
-                });
-              };
-              return (
-                <ArtworkLink
-                  key={name}
-                  id={"actor-" + name}
-                  radius={size * 0.41}
-                  uri={uri}
-                  onPress={openActor}
-                >
-                  {(node, press) => (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={name}
-                      accessibilityHint="Explore filmography"
-                      onPress={press}
-                      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
-                        width: size > 0 ? size : 86,
-                        alignItems: "center",
-                        gap: 7,
-                        opacity: pressed ? 0.7 : 1,
-                        transform: [{ scale: hovered ? 1.03 : 1 }],
-                      })}
-                    >
-                      <Face
-                        name={name}
-                        url={uri}
-                        node={node}
-                        accent={favourite ? accent : undefined}
-                      />
-                      <T
-                        weight="bold"
-                        numberOfLines={2}
-                        size={14}
-                        style={{ textAlign: "center" }}
-                        color={favourite ? accent : undefined}
-                      >
-                        {name}
-                      </T>
-                      {!!profile?.character && (
-                        <T
-                          color={dim}
-                          size={12}
-                          numberOfLines={2}
-                          style={{ textAlign: "center", marginTop: -4 }}
-                        >
-                          {profile.character}
-                        </T>
-                      )}
-                    </Pressable>
-                  )}
-                </ArtworkLink>
-              );
-            })}
-          </View>
-        </>
-      )}
-      {!!title.director && (
-        <T color={dim} style={{ marginTop: 5 }}>
-          Directed by {title.director}
+      <View style={{ ...row, justifyContent: "space-between" }}>
+        <T variant="heading" size={21}>
+          Cast
         </T>
-      )}
+        {(tmdb || !!Object.keys(photos).length) && (
+          <Pressable hitSlop={8} accessibilityRole="button" onPress={() => show(true)}>
+            <T color={dim} size={12}>
+              Photo credits
+            </T>
+          </Pressable>
+        )}
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 20 }}>
+        {names.map((name) => {
+          const profile = title.castProfiles?.[name],
+            favourite = favourites.includes(name);
+          const uri = profile?.photo || photos[name]?.url;
+          const openActor = () => {
+            const personId = profile?.personId?.toString();
+            cache.setQueryData(["actor-preview", name, personId], {
+              title,
+              portrait: photos[name],
+            });
+            router.push({
+              pathname: "/actor/[name]",
+              params: { name, ...(personId ? { personId } : {}) },
+            });
+          };
+          return (
+            <ArtworkLink
+              key={name}
+              id={"actor-" + name}
+              radius={size * 0.41}
+              uri={uri}
+              onPress={openActor}
+            >
+              {(node, press) => (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={name}
+                  accessibilityHint="Explore filmography"
+                  onPress={press}
+                  style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
+                    width: size > 0 ? size : 86,
+                    alignItems: "center",
+                    gap: 8,
+                    opacity: pressed ? 0.7 : 1,
+                    transform: [{ scale: hovered ? 1.03 : 1 }],
+                  })}
+                >
+                  <Face name={name} url={uri} node={node} accent={favourite ? accent : undefined} />
+                  <T
+                    weight="bold"
+                    numberOfLines={2}
+                    size={14}
+                    style={{ textAlign: "center" }}
+                    color={favourite ? accent : undefined}
+                  >
+                    {name}
+                  </T>
+                  {!!profile?.character && (
+                    <T
+                      color={dim}
+                      size={12}
+                      numberOfLines={2}
+                      style={{ textAlign: "center", marginTop: -4 }}
+                    >
+                      {profile.character}
+                    </T>
+                  )}
+                </Pressable>
+              )}
+            </ArtworkLink>
+          );
+        })}
+      </View>
       {showCredits && <PhotoCredits photos={photos} tmdb={tmdb} close={() => show(false)} />}
     </View>
   );

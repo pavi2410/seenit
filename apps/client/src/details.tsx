@@ -116,7 +116,7 @@ export function Details({
   loading: boolean;
 }) {
   const { p, set } = useLibrary();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const id = initial.id;
   const rec = p.progress[id];
   const [selected, pick] = useState<number>();
@@ -184,6 +184,9 @@ export function Details({
   );
   const aired = firstUnavailable < 0 ? t.episodes.length : firstUnavailable;
   const wide = width >= 840;
+  const sectionGap = wide ? 32 : 24;
+  const premiere = !!upcoming && upcoming === t.date;
+  const split = wide && (hasEpisodes || t.cast.length > 0);
   const finish = (message: string) => {
     dismiss();
     act.note(message);
@@ -240,157 +243,170 @@ export function Details({
     .join("   ·   ");
   return (
     <>
-      <View
-        onLayout={onArtworkLayout}
-        style={{
-          marginHorizontal: -gutter,
-          minHeight: Math.min(480, Math.max(318, width * 0.66)),
-          justifyContent: "flex-end",
-          backgroundColor: accent + "15",
-          overflow: "hidden",
-        }}
-      >
-        <Art uri={t.image || t.poster} />
-        <LinearGradient
-          pointerEvents="none"
-          colors={["#05060863", "transparent", "#08090f63", "#0c0d11e6", "#0c0d11"]}
-          locations={[0, 0.27, 0.52, 0.84, 1]}
-          style={{ position: "absolute", inset: 0 }}
-        />
-        {p.immersive && (
+      <View style={{ marginHorizontal: -gutter }}>
+        <View
+          onLayout={onArtworkLayout}
+          style={{
+            minHeight: Math.max(288, Math.min(420, height * 0.5, width * 0.74)),
+            justifyContent: "flex-end",
+            backgroundColor: accent + "15",
+            overflow: "hidden",
+          }}
+        >
+          <Art uri={t.image || t.poster} banner />
           <LinearGradient
             pointerEvents="none"
-            colors={["transparent", accent + "2a", accent + "15"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 0, y: 1 }}
+            colors={["#05060863", "transparent", "#08090f63", "#0c0d11e6", "#0c0d11"]}
+            locations={[0, 0.27, 0.52, 0.84, 1]}
             style={{ position: "absolute", inset: 0 }}
           />
-        )}
-        <View
-          style={{
-            ...row,
-            justifyContent: "space-between",
-            position: "absolute",
-            top: 14,
-            left: gutter,
-            right: gutter,
-            zIndex: 2,
-          }}
-        >
-          <Button name="Back" icon={ArrowLeft} on={close} style={headerButton} />
-          <Button icon={Play} text="Trailer" on={() => act.trailer(t)} style={headerButton} />
-        </View>
-        <View style={{ paddingHorizontal: gutter, paddingTop: 138, gap: 9 }}>
-          <T
-            color={accent}
-            weight="heavy"
-            size={12}
-            style={{ letterSpacing: 1.6, textShadowColor: "#000", textShadowRadius: 6 }}
-          >
-            {t.series ? "SERIES" : "MOVIE"}
-            {t.year ? "   /   " + t.year : ""}
-            {t.rating ? "    ★ " + t.rating : ""}
-          </T>
-          <T
-            variant="title"
-            accessibilityRole="header"
-            size={width > 800 ? 48 : 32}
+          {p.immersive && (
+            <LinearGradient
+              pointerEvents="none"
+              colors={["transparent", accent + "2a", accent + "15"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 0, y: 1 }}
+              style={{ position: "absolute", inset: 0 }}
+            />
+          )}
+          <View
             style={{
-              lineHeight: width > 800 ? 56 : 39,
-              textShadowColor: "black",
-              textShadowRadius: 12,
+              ...row,
+              justifyContent: "space-between",
+              position: "absolute",
+              top: 14,
+              left: gutter,
+              right: gutter,
+              zIndex: 2,
             }}
           >
-            {t.name}
-          </T>
-          {!!meta && (
-            <T color="#dedee6" size={14}>
-              {meta}
+            <Button name="Back" icon={ArrowLeft} on={close} style={headerButton} />
+            <Button icon={Play} text="Trailer" on={() => act.trailer(t)} style={headerButton} />
+          </View>
+          <View style={{ paddingHorizontal: gutter, paddingTop: 132, gap: wide ? 6 : 4 }}>
+            <T
+              color={accent}
+              weight="heavy"
+              size={12}
+              style={{ letterSpacing: 1.25, textShadowColor: "#000", textShadowRadius: 6 }}
+            >
+              {t.series ? "SERIES" : "MOVIE"}
+              {premiere
+                ? "   /   PREMIERES " + dateLabel(upcoming).toUpperCase()
+                : t.year
+                  ? "   /   " + t.year
+                  : ""}
+              {t.rating ? "    ★ " + t.rating : ""}
             </T>
-          )}
-        </View>
-      </View>
-      <View style={{ gap: 10, borderBottomWidth: 1, borderColor: line, paddingBottom: 12 }}>
-        {p.immersive && (
-          <LinearGradient
-            pointerEvents="none"
-            colors={[accent + "15", "transparent"]}
-            style={{ position: "absolute", left: -gutter, right: -gutter, height: 185, top: -22 }}
-          />
-        )}
-        <View
-          style={{
-            flexDirection: wide ? "row" : "column",
-            alignItems: wide ? "center" : "stretch",
-            gap: wide ? 36 : 9,
-          }}
-        >
-          <View style={{ width: wide ? "44%" : "100%" }}>
-            {done || (rec && !canWatch && next) ? (
-              <View style={{ ...row, minHeight: 50, justifyContent: "center" }}>
-                <CircleCheck size={21} color={accent} />
-                <T color={accent} weight="bold" size={16}>
-                  {t.series ? "Caught up" : "Watched"}
-                </T>
-              </View>
-            ) : canWatch ? (
-              <Button
-                primary
-                icon={Check}
-                style={{ backgroundColor: accent, minHeight: 52, borderRadius: 15 }}
-                text={t.series ? "Mark " + label(t, current) + " watched" : "Mark as watched"}
-                on={() => record(current + 1)}
-              />
-            ) : upcoming ? (
-              <Button
-                primary
-                icon={Bell}
-                style={{ backgroundColor: accent, minHeight: 52 }}
-                text="Remind me on release day"
-                on={onRelease}
-              />
-            ) : (
-              <T color={dim}>
-                {loading
-                  ? "Loading details…"
-                  : t.series
-                    ? "Episode dates unavailable"
-                    : "Release date unavailable"}
+            <T
+              variant="title"
+              accessibilityRole="header"
+              size={wide ? 46 : 32}
+              style={{
+                lineHeight: wide ? 52 : 38,
+                textShadowColor: "black",
+                textShadowRadius: 12,
+              }}
+            >
+              {t.name}
+            </T>
+            {!!meta && (
+              <T color="#dedee6" size={14}>
+                {meta}
               </T>
             )}
           </View>
-          <View style={{ ...row, gap: 2, ...(wide ? { flex: 1 } : {}) }}>
-            {!rec && canWatch && (
-              <Shortcut icon={Eye} text="Watching" on={() => record(0)} opensPanel={false} />
-            )}
-            <Shortcut
-              icon={queued ? Check : ListPlus}
-              text={queued ? "In queue" : "Queue"}
-              active={queued ? accent : undefined}
-              opensPanel={!!p.plans[id]}
-              on={toggleQueue}
+        </View>
+        <View
+          style={{
+            marginHorizontal: gutter,
+            paddingTop: wide ? 24 : 20,
+            borderBottomWidth: 1,
+            borderColor: line,
+            paddingBottom: wide ? 24 : 12,
+          }}
+        >
+          {p.immersive && (
+            <LinearGradient
+              pointerEvents="none"
+              colors={[accent + "15", "transparent"]}
+              style={{ position: "absolute", left: -gutter, right: -gutter, height: 160, top: 0 }}
             />
-            <Shortcut
-              icon={CalendarDays}
-              text={p.plans[id] ? "Edit plan" : "Schedule"}
-              active={p.plans[id] ? accent : undefined}
-              on={() => show("schedule")}
-            />
-            <Shortcut icon={Ellipsis} text="More" on={() => show("more")} />
+          )}
+          <View
+            style={{
+              flexDirection: wide ? "row" : "column",
+              alignItems: wide ? "flex-start" : "stretch",
+              gap: wide ? 32 : 8,
+            }}
+          >
+            <View style={{ width: wide ? "44%" : "100%", gap: 8 }}>
+              {done || (rec && !canWatch && next) ? (
+                <View style={{ ...row, minHeight: 52, justifyContent: "center" }}>
+                  <CircleCheck size={21} color={accent} />
+                  <T color={accent} weight="bold" size={16}>
+                    {t.series ? "Caught up" : "Watched"}
+                  </T>
+                </View>
+              ) : canWatch ? (
+                <Button
+                  primary
+                  icon={Check}
+                  style={{ backgroundColor: accent, minHeight: 52, borderRadius: 15 }}
+                  text={t.series ? "Mark " + label(t, current) + " watched" : "Mark as watched"}
+                  on={() => record(current + 1)}
+                />
+              ) : upcoming ? (
+                <Button
+                  primary
+                  icon={Bell}
+                  style={{ backgroundColor: accent, minHeight: 52 }}
+                  text="Remind me on release day"
+                  on={onRelease}
+                />
+              ) : (
+                <T color={dim}>
+                  {loading
+                    ? "Loading details…"
+                    : t.series
+                      ? "Episode dates unavailable"
+                      : "Release date unavailable"}
+                </T>
+              )}
+              {!!upcoming && !premiere && (
+                <T color={accent} style={{ textAlign: "center" }} size={13}>
+                  Next release · {dateLabel(upcoming)}
+                </T>
+              )}
+              {!!p.plans[id] && (
+                <T color={accent} style={{ textAlign: "center" }} size={13}>
+                  Planned for {stamp(p.plans[id])}
+                </T>
+              )}
+            </View>
+            <View style={{ ...row, gap: 4, ...(wide ? { flex: 1 } : {}) }}>
+              {!rec && canWatch && (
+                <Shortcut icon={Eye} text="Watching" on={() => record(0)} opensPanel={false} />
+              )}
+              <Shortcut
+                icon={queued ? Check : ListPlus}
+                text={queued ? "In queue" : "Queue"}
+                active={queued ? accent : undefined}
+                opensPanel={!!p.plans[id]}
+                on={toggleQueue}
+              />
+              <Shortcut
+                icon={CalendarDays}
+                text={p.plans[id] ? "Edit plan" : "Schedule"}
+                active={p.plans[id] ? accent : undefined}
+                on={() => show("schedule")}
+              />
+              <Shortcut icon={Ellipsis} text="More" on={() => show("more")} />
+            </View>
           </View>
         </View>
-        {!!p.plans[id] && (
-          <T color={accent} style={{ textAlign: wide ? "left" : "center" }} size={13}>
-            Planned for {stamp(p.plans[id])}
-          </T>
-        )}
-        {!!upcoming && (
-          <T color={accent} style={{ textAlign: wide ? "left" : "center" }} size={13}>
-            {t.date === upcoming ? "Premieres" : "Next release"} · {dateLabel(upcoming)}
-          </T>
-        )}
       </View>
-      <View style={{ flexDirection: wide && hasEpisodes ? "row" : "column", gap: wide ? 40 : 28 }}>
+      <View style={{ flexDirection: split ? "row" : "column", gap: split ? 48 : sectionGap }}>
         {hasEpisodes && (
           <View style={wide ? { flex: 1.35 } : undefined}>
             <Episodes
@@ -404,30 +420,49 @@ export function Details({
             />
           </View>
         )}
-        <View style={{ gap: 20, ...(wide && hasEpisodes ? { flex: 1 } : {}) }}>
-          {hasEpisodes && !!t.overview && (
-            <T variant="heading" size={21}>
-              About the series
-            </T>
+        <View
+          style={{
+            gap: sectionGap,
+            paddingTop: wide && hasEpisodes ? 8 : 0,
+            ...(split ? { flex: hasEpisodes ? 1 : 1.35 } : {}),
+          }}
+        >
+          {(!!t.overview || !!t.director) && (
+            <View style={{ gap: 8 }}>
+              {(hasEpisodes || wide) && (
+                <T variant="heading" size={21}>
+                  {t.series ? "About the series" : "About the movie"}
+                </T>
+              )}
+              {!!t.overview && (
+                <T color="#dedee6" size={15} style={{ lineHeight: 23, maxWidth: 740 }}>
+                  {t.overview}
+                </T>
+              )}
+              {!!t.director && (
+                <T color={dim} size={13}>
+                  Directed by{" "}
+                  <T size={13} weight="bold" color="#dedee6">
+                    {t.director}
+                  </T>
+                </T>
+              )}
+            </View>
           )}
-          {!!t.overview && (
-            <T color="#dedee6" size={15} style={{ lineHeight: 24, maxWidth: 780 }}>
-              {t.overview}
-            </T>
-          )}
-          <View style={{ gap: 10 }}>
-            <View style={{ ...wrap, justifyContent: "space-between", gap: 4 }}>
-              <T variant="heading" size={19}>
+          <View style={{ gap: 8 }}>
+            <View style={{ ...wrap, justifyContent: "space-between", gap: 8 }}>
+              <T variant="heading" size={21}>
                 Where to watch
               </T>
               <Pressable
                 accessibilityRole="link"
+                hitSlop={{ top: 8, bottom: 8 }}
                 accessibilityLabel={"Check streaming options in " + countries[p.country]}
                 onPress={() => open(available?.url || justWatch)}
                 style={({ pressed }) => ({
                   ...row,
                   gap: 6,
-                  minHeight: 44,
+                  minHeight: 28,
                   opacity: pressed ? 0.55 : 1,
                 })}
               >
@@ -460,12 +495,17 @@ export function Details({
               </T>
             )}
           </View>
-          <Cast title={t} favourites={p.actors} accent={accent} />
+          {hasEpisodes && <Cast title={t} favourites={p.actors} accent={accent} />}
         </View>
+        {!hasEpisodes && !!t.cast.length && (
+          <View style={wide ? { flex: 1 } : undefined}>
+            <Cast title={t} favourites={p.actors} accent={accent} />
+          </View>
+        )}
       </View>
       <Collection title={t} p={p} accent={accent} show={act.show} />
       {lore[world] && (
-        <View>
+        <View style={{ gap: 4 }}>
           <T variant="heading" size={21}>
             Explore the world
           </T>

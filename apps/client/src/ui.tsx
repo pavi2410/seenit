@@ -246,8 +246,18 @@ export function Chips({
     </View>
   );
 }
-export function Art({ uri }: { uri: string }) {
-  return <Image source={uri} contentFit="cover" transition={160} style={StyleSheet.absoluteFill} />;
+// Wide title crops keep a little more of the top of the original artwork.
+export const bannerPosition = { top: "32%", left: "50%" } as const;
+export function Art({ uri, banner = false }: { uri: string; banner?: boolean }) {
+  return (
+    <Image
+      source={uri}
+      contentFit="cover"
+      contentPosition={banner ? bannerPosition : "center"}
+      transition={160}
+      style={StyleSheet.absoluteFill}
+    />
+  );
 }
 export const open = (link: string) => {
   if (link.startsWith("https://")) void Linking.openURL(link);
