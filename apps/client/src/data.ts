@@ -20,7 +20,17 @@ export const useLibrary = create<{
           extra: title ? [title, ...s.extra.filter((x) => x.id !== title.id)] : s.extra,
         })),
     }),
-    { name: "seenit-v1", storage: createJSONStorage(() => storage) },
+    {
+      name: "seenit-v1",
+      storage: createJSONStorage(() => storage),
+      // A series can have thousands of episode summaries. Persist only its tracking data.
+      partialize: ({ p, extra }) => ({
+        p,
+        extra: extra.map((t) =>
+          t.series ? { ...t, episodes: t.episodes.map(({ s, e, date }) => ({ s, e, date })) } : t,
+        ),
+      }),
+    },
   ),
 );
 export const countries: Record<string, string> = {

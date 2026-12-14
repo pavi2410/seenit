@@ -1,4 +1,13 @@
-export type Episode = { s: number; e: number; date: string };
+export type Episode = {
+  s: number;
+  e: number;
+  date: string;
+  name?: string;
+  overview?: string;
+  still?: string;
+  minutes?: number;
+  rating?: number;
+};
 export type Title = {
   id: string;
   name: string;

@@ -24,6 +24,12 @@ export type Meta = {
   country?: string;
   trailers?: { source: string; type: string }[];
   videos?: {
+    name?: string;
+    overview?: string;
+    description?: string;
+    thumbnail?: string;
+    rating?: string | number;
+    runtime?: string | number;
     season: number;
     episode?: number;
     number?: number;
@@ -37,7 +43,7 @@ export function imdb(id: string) {
     sample.find((t) => t.id === id)?.poster.match(/tt\d+/)?.[0]
   );
 }
-export function normalize(m: Meta): Title {
+export function normalize(m: Meta, withDetails = true): Title {
   const known = legacy.get(m.id);
   const series = m.type === "series";
   const year = parseInt(m.year || m.releaseInfo || m.released || "") || 0;
@@ -46,7 +52,20 @@ export function normalize(m: Meta): Title {
     for (const v of m.videos ?? []) {
       const e = v.episode ?? v.number;
       if (v.season > 0 && e && e > 0)
-        episodes.push({ s: v.season, e, date: (v.released || v.firstAired || "").slice(0, 10) });
+        episodes.push({
+          s: v.season,
+          e,
+          date: (v.released || v.firstAired || "").slice(0, 10),
+          ...(withDetails
+            ? {
+                name: v.name,
+                overview: v.overview || v.description,
+                still: v.thumbnail,
+                minutes: parseInt(String(v.runtime)) || undefined,
+                rating: Number(v.rating) || undefined,
+              }
+            : {}),
+        });
     }
     episodes.sort((a, b) => a.s - b.s || a.e - b.e);
   }
@@ -107,7 +126,9 @@ export async function discover(query: string, offset: number, signal: AbortSigna
     ["movie", "series"].map(async (kind) => {
       const { metas } = await request("catalog/" + kind + "/top" + suffix, signal);
       if (!Array.isArray(metas)) throw Error("Invalid catalogue response");
-      return (metas as Meta[]).filter((m) => m.name && /^tt\d{5,12}$/.test(m.id)).map(normalize);
+      return (metas as Meta[])
+        .filter((m) => m.name && /^tt\d{5,12}$/.test(m.id))
+        .map((m) => normalize(m, false));
     }),
   );
   if (results.every((r) => r.status === "rejected")) throw Error("Catalogue unavailable");

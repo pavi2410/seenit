@@ -53,3 +53,31 @@ test("related recommendations explain shared cast and exclude hidden or watched 
   expect(related(t, [t, other], { ...fresh(), hidden: [other.id] })).toHaveLength(0);
   expect(related(t, [t, other], progress(fresh(), other, 1))).toHaveLength(0);
 });
+test("episode metadata is available on detail pages without bloating browse records", () => {
+  const input: Meta = {
+    ...series,
+    videos: [
+      {
+        season: 2,
+        episode: 3,
+        name: "The Arrival",
+        description: "A visitor turns up.",
+        thumbnail: "https://example.org/ep.jpg",
+        runtime: "43 min",
+        rating: "8.2",
+        released: "2025-01-09T09:00:00Z",
+      },
+    ],
+  };
+  expect(normalize(input).episodes[0]).toEqual({
+    s: 2,
+    e: 3,
+    date: "2025-01-09",
+    name: "The Arrival",
+    overview: "A visitor turns up.",
+    still: "https://example.org/ep.jpg",
+    minutes: 43,
+    rating: 8.2,
+  });
+  expect(normalize(input, false).episodes).toEqual([{ s: 2, e: 3, date: "2025-01-09" }]);
+});

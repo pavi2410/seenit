@@ -154,16 +154,34 @@ export async function detail(id: string, country: string, season?: number) {
         base,
         z.object({
           episodes: z
-            .object({ episode_number: z.number(), air_date: z.string().nullish() })
+            .object({
+              episode_number: z.number(),
+              air_date: z.string().nullish(),
+              name: z.string().nullish(),
+              overview: z.string().nullish(),
+              runtime: z.number().nullish(),
+              still_path: z.string().nullish(),
+              vote_average: z.number().nullish(),
+            })
             .array(),
         }),
       ),
       get(base + "/watch/providers", offers),
     ]);
     listing = providers;
-    for (const ep of title.episodes)
-      if (ep.s === season)
-        ep.date = schedule.episodes.find((x) => x.episode_number === ep.e)?.air_date ?? "";
+    const byNumber = new Map(schedule.episodes.map((ep) => [ep.episode_number, ep]));
+    for (const ep of title.episodes) {
+      if (ep.s !== season) continue;
+      const source = byNumber.get(ep.e);
+      ep.date = source?.air_date ?? "";
+      ep.name = source?.name ?? undefined;
+      ep.minutes = source?.runtime || undefined;
+      ep.rating = source?.vote_average || undefined;
+      ep.overview = source?.overview || undefined;
+      ep.still = source?.still_path
+        ? "https://image.tmdb.org/t/p/w780" + source.still_path
+        : undefined;
+    }
   }
   return { title, offer: extract(listing, country) };
 }
