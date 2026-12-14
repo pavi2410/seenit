@@ -1,4 +1,4 @@
-import { useTitleArtwork } from "../../artwork-motion";
+import { useArtworkTarget } from "../../artwork-motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { ScrollView, View, useWindowDimensions, ActivityIndicator } from "react-native";
@@ -42,7 +42,7 @@ export default function TitleRoute() {
   });
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const t = title.data?.title ?? initial;
-  const artwork = useTitleArtwork(id, t?.image || t?.poster || "");
+  const artwork = useArtworkTarget(id, t?.image || t?.poster || "");
 
   const { width } = useWindowDimensions();
   const gutter = Math.max(18, (width - 980) / 2);
@@ -64,7 +64,6 @@ export default function TitleRoute() {
             connected={connected}
             planImmediately={plan === "1"}
             act={act}
-            actor={(person) => router.push({ pathname: "/discover", params: { person } })}
             offer={title.data?.offer}
             close={back}
             gutter={gutter}

@@ -9,7 +9,7 @@ test("cast names stay in billing order with optional headshots and characters", 
         crew: [],
         cast: [
           { name: "Lee", profile_path: null },
-          { name: "Ada", profile_path: "/portrait.jpg", character: "Captain" },
+          { name: "Ada", id: 42, profile_path: "/portrait.jpg", character: "Captain" },
         ],
       },
     },
@@ -18,6 +18,7 @@ test("cast names stay in billing order with optional headshots and characters", 
   expect(title.cast).toEqual(["Lee", "Ada"]);
   expect(title.castProfiles?.Lee.photo).toBeFalsy();
   expect(title.castProfiles?.Ada).toEqual({
+    personId: 42,
     photo: "https://image.tmdb.org/t/p/w185/portrait.jpg",
     character: "Captain",
   });

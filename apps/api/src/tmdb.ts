@@ -1,4 +1,4 @@
-import type { Title, Offer, Episode } from "@seenit/core";
+import type { Title, Offer, Episode, ActorProfile } from "@seenit/core";
 import { z } from "zod";
 import { localDay } from "@seenit/core";
 const cache = new Map<string, { expires: number; result: Promise<unknown> }>();
@@ -69,7 +69,11 @@ const record = z.object({
   credits: z
     .object({
       cast: name
-        .extend({ profile_path: z.string().nullish(), character: z.string().nullish() })
+        .extend({
+          id: z.number().optional(),
+          profile_path: z.string().nullish(),
+          character: z.string().nullish(),
+        })
         .array(),
       crew: name.extend({ job: z.string() }).array(),
     })
@@ -128,7 +132,11 @@ export function normalizeTitle(m: Entry, series: boolean): Title {
     castProfiles: Object.fromEntries(
       cast.map((x) => [
         x.name,
-        { photo: image(x.profile_path, "w185"), character: x.character || undefined },
+        {
+          personId: x.id,
+          photo: image(x.profile_path, "w185"),
+          character: x.character || undefined,
+        },
       ]),
     ),
     director: m.credits?.crew.find((x) => x.job === "Director")?.name ?? "",
@@ -259,4 +267,41 @@ export async function collection(id: number) {
     .map((m) => normalizeTitle(m, false))
     .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
   return { name: group.name, titles };
+}
+
+const person = z.object({
+  name: z.string(),
+  biography: z.string().nullish(),
+  profile_path: z.string().nullish(),
+  combined_credits: z.object({
+    cast: record
+      .extend({ character: z.string().nullish(), popularity: z.number().nullish() })
+      .array(),
+  }),
+});
+
+export async function actorProfile(id: number): Promise<ActorProfile> {
+  const actor = await get("person/" + id + "?append_to_response=combined_credits", person);
+  const titles = actor.combined_credits.cast
+    .filter((t) => (t.media_type === "movie" || t.media_type === "tv") && t.poster_path)
+    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
+    .map((m) =>
+      normalizeTitle(
+        {
+          ...m,
+          credits: {
+            crew: [],
+            cast: [
+              { id, name: actor.name, character: m.character, profile_path: actor.profile_path },
+            ],
+          },
+        },
+        m.media_type === "tv",
+      ),
+    );
+  return {
+    biography: actor.biography || "",
+    photo: actor.profile_path ? "https://image.tmdb.org/t/p/w500" + actor.profile_path : "",
+    titles,
+  };
 }

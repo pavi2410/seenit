@@ -25,7 +25,7 @@ export function Poster({
   const queued = p.queue.includes(t.id);
   return (
     <View style={{ width, gap: 6 }}>
-      <ArtworkLink title={t} radius={13} onPress={() => act.show(t)}>
+      <ArtworkLink id={t.id} uri={t.poster} radius={13} onPress={() => act.show(t)}>
         {(node, press) => (
           <Pressable
             accessibilityRole="button"
@@ -139,7 +139,7 @@ export function Home({
             return (
               <ArtworkLink
                 key={x.id}
-                title={x}
+                id={x.id}
                 radius={20}
                 uri={x.image || x.poster}
                 onPress={() => act.show(x)}

@@ -19,7 +19,7 @@ export type Title = {
   collectionId?: number;
   genres: string[];
   cast: string[];
-  castProfiles?: Record<string, { photo?: string; character?: string }>;
+  castProfiles?: Record<string, { personId?: number; photo?: string; character?: string }>;
   director: string;
   minutes: number;
   rating: string;
@@ -28,6 +28,11 @@ export type Title = {
   image: string;
   trailer: string;
   episodes: Episode[];
+};
+export type ActorProfile = {
+  biography: string;
+  photo: string;
+  titles: Title[];
 };
 export type Offer = { included: string[]; rent: string[]; buy: string[]; url: string };
 export type Profile = {

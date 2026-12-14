@@ -21,6 +21,7 @@ export function artworkFrame(
   radius: number,
   time: number,
   closing: boolean,
+  targetRadius = 0,
 ) {
   "worklet";
   const p = closing ? 1 - time * time * (3 - 2 * time) : 1 - (1 - time) ** 3;
@@ -29,6 +30,6 @@ export function artworkFrame(
     top: card.y + (hero.y - card.y) * p,
     width: card.width + (hero.width - card.width) * p,
     height: card.height + (hero.height - card.height) * p,
-    borderRadius: radius * (1 - p),
+    borderRadius: radius * (1 - p) + targetRadius * p,
   };
 }

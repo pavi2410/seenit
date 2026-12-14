@@ -5,6 +5,8 @@ type ImageInfo = {
 type Page = {
   title: string;
   description?: string;
+  extract?: string;
+  pageprops?: { wikibase_item?: string };
   pageimage?: string;
   thumbnail?: { source: string; width: number; height: number };
   imageinfo?: ImageInfo[];
@@ -41,6 +43,34 @@ async function query(
   return result.query;
 }
 
+const isPerformer = (page: Page) =>
+  /\b(actor|actress|comedian|performer|entertainer)\b/i.test(page.description ?? "");
+
+export async function actorSummary(name: string, signal: AbortSignal) {
+  if (!name || name.includes("|") || name.length > 150) return null;
+  const result = await query(
+    [name],
+    {
+      prop: "pageimages|description|extracts|pageprops",
+      ppprop: "wikibase_item",
+      exintro: "1",
+      explaintext: "1",
+      piprop: "thumbnail|name",
+      pilicense: "free",
+      pithumbsize: "500",
+    },
+    signal,
+  );
+  const page = result.pages[0];
+  if (!page || !isPerformer(page)) return null;
+  return {
+    id: page.pageprops?.wikibase_item,
+    biography: page.extract?.trim() || page.description,
+    source: "https://en.wikipedia.org/wiki/" + encodeURIComponent(page.title),
+    portrait: matchPortraits([name], result)[name],
+  };
+}
+
 // Only match the requested person's page or an explicit redirect, never a fuzzy search result.
 export function matchPortraits(names: string[], result: Results) {
   const pages = new Map(result.pages.map((page) => [key(page.title), page]));
@@ -61,11 +91,7 @@ export function matchPortraits(names: string[], result: Results) {
       !/^https:\/\/(thumb|upload)\.wikimedia\.org\//.test(thumb.source)
     )
       continue;
-    if (
-      !/\b(actor|actress|comedian|performer|entertainer)\b/i.test(page.description ?? "") ||
-      thumb.width > thumb.height * 1.1
-    )
-      continue;
+    if (!isPerformer(page) || thumb.width > thumb.height * 1.1) continue;
     matches[name] = { url: thumb.source, file: "File:" + page.pageimage };
   }
   return matches;

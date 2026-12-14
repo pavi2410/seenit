@@ -27,7 +27,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import type { Title } from "@seenit/core";
+
 import { ink } from "./ui";
 import { artworkFrame, visibleFrame, type Frame } from "./artwork-frame";
 
@@ -40,7 +40,7 @@ type Card = {
   radius: number;
   frame: Frame;
 };
-type Hero = { frame: Frame; uri: string };
+type Hero = { frame: Frame; uri: string; radius: number };
 type Motion = { card: Card; hero?: Hero; closing?: boolean };
 const MotionContext = createContext<{
   active: RefObject<Card | null>;
@@ -104,9 +104,10 @@ function MovingArtwork({ motion, done }: { motion: Motion; done: () => void }) {
   }, [ready, closing, progress, done]);
   const from = card.frame,
     to = hero?.frame ?? from,
-    radius = card.radius;
+    radius = card.radius,
+    targetRadius = hero?.radius ?? 0;
   const frame = useAnimatedStyle(() => ({
-    ...artworkFrame(from, to, radius, progress.value, !!closing),
+    ...artworkFrame(from, to, radius, progress.value, !!closing, targetRadius),
     transform: [{ scale: closing ? 1 : 1 + 0.045 * lift.value * (1 - progress.value) ** 3 }],
     opacity: closing ? Math.min(1, (1 - progress.value) * 6) : 1,
   }));
@@ -114,7 +115,7 @@ function MovingArtwork({ motion, done }: { motion: Motion; done: () => void }) {
     opacity: closing ? 1 : lift.value * Math.min(1, (1 - progress.value) * 2.35),
   }));
   const shade = useAnimatedStyle(() => ({
-    opacity: closing ? Math.max(0, 1 - progress.value * 1.16) : 1,
+    opacity: closing ? Math.min(1, (1 - progress.value) * 1.75) : 1,
   }));
   const blend = useAnimatedStyle(() => ({
     opacity: Math.max(
@@ -128,6 +129,7 @@ function MovingArtwork({ motion, done }: { motion: Motion; done: () => void }) {
       <Animated.View style={[{ position: "absolute", overflow: "hidden" }, frame]}>
         <Image
           source={card.uri}
+          contentPosition={targetRadius ? { top: "24%" } : "center"}
           contentFit="cover"
           loading="eager"
           style={StyleSheet.absoluteFill}
@@ -136,6 +138,7 @@ function MovingArtwork({ motion, done }: { motion: Motion; done: () => void }) {
           <Animated.View style={[StyleSheet.absoluteFill, blend]}>
             <Image
               source={hero.uri}
+              contentPosition={targetRadius ? { top: "24%" } : "center"}
               contentFit="cover"
               loading="eager"
               style={StyleSheet.absoluteFill}
@@ -148,13 +151,13 @@ function MovingArtwork({ motion, done }: { motion: Motion; done: () => void }) {
 }
 
 export function ArtworkLink({
-  title,
+  id,
   radius,
-  uri = title.poster,
+  uri,
   onPress,
   children,
 }: {
-  title: Title;
+  id: string;
   radius: number;
   uri?: string;
   onPress: () => void;
@@ -168,7 +171,7 @@ export function ArtworkLink({
     if (controller.active.current) return;
     const frame = visibleFrame(node.current.getBoundingClientRect(), Dimensions.get("window"));
     if (!frame) return onPress();
-    const card = { id: title.id, node, uri, radius, frame };
+    const card = { id, node, uri, radius, frame };
     controller.active.current = card;
     controller.play({ card });
     // Fade the source screen before the navigator detaches it. Never wait on network images.
@@ -179,7 +182,8 @@ export function ArtworkLink({
   return children(node, press);
 }
 
-export function useTitleArtwork(id: string, uri: string) {
+export function useArtworkTarget(id: string, uri: string, radius = 0) {
+  const target = useRef<Element>(null);
   const controller = useContext(MotionContext);
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
@@ -192,11 +196,14 @@ export function useTitleArtwork(id: string, uri: string) {
   }, [controller, id]);
   function layout(event: LayoutChangeEvent) {
     const { x, y, width, height } = event.nativeEvent.layout;
-    const frame = { x: x + insets.left, y: y + insets.top, width, height };
+    const rect = target.current?.getBoundingClientRect();
+    const frame = rect
+      ? { x: rect.x, y: rect.y + scrollY.current, width: rect.width, height: rect.height }
+      : { x: x + insets.left, y: y + insets.top, width, height };
     hero.current = frame;
     const source = card.current;
     if (source && controller?.active.current === source) {
-      controller.play({ card: source, hero: { frame, uri } });
+      controller.play({ card: source, hero: { frame, uri: uri || source.uri, radius } });
     }
   }
   useEffect(() => {
@@ -205,20 +212,20 @@ export function useTitleArtwork(id: string, uri: string) {
       const frame = hero.current;
       if (!controller || !source?.node.current || !frame || Math.abs(scrollY.current) > 72) return;
       // Remeasure after pop. Ranking, queue and progress changes can move or remove the card.
-      const target = visibleFrame(
+      const destination = visibleFrame(
         source.node.current.getBoundingClientRect(),
         Dimensions.get("window"),
       );
-      if (!target) return;
+      if (!destination) return;
       controller.active.current = source;
       controller.play({
-        card: { ...source, frame: target },
-        hero: { frame: { ...frame, y: frame.y - scrollY.current }, uri },
+        card: { ...source, frame: destination },
+        hero: { frame: { ...frame, y: frame.y - scrollY.current }, uri: uri || source.uri, radius },
         closing: true,
       });
     });
     // Expo Router emits "removed" immediately after effect cleanup.
     return () => queueMicrotask(unsubscribe);
-  }, [controller, navigation, uri]);
-  return { layout, scrollY };
+  }, [controller, navigation, uri, radius]);
+  return { layout, scrollY, target };
 }

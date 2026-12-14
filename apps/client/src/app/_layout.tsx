@@ -22,6 +22,7 @@ export default function Layout() {
             animation: "fade_from_bottom",
           }}
         >
+          <Stack.Screen name="actor/[name]" options={{ animation: "none" }} />
           <Stack.Screen name="title/[id]" options={{ animation: "none" }} />
         </Stack>
       </ArtworkTransitions>

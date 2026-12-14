@@ -48,7 +48,7 @@ export function Collection({
         Release order
       </T>
       {memberTitles.map((t, i) => (
-        <ArtworkLink key={t.id} title={t} radius={5} onPress={() => show(t)}>
+        <ArtworkLink key={t.id} id={t.id} uri={t.poster} radius={5} onPress={() => show(t)}>
           {(node, press) => (
             <Pressable
               accessibilityRole="button"

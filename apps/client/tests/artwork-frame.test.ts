@@ -24,3 +24,9 @@ test("partly visible rail cards are valid, detached or offscreen cards are skipp
     expect(visibleFrame({ ...card, ...delta }, screen)).toBeNull();
   }
 });
+
+test("cast photos change from a circle to a rounded profile and back", () => {
+  const portrait = { x: 18, y: 76, width: 132, height: 165 };
+  expect(artworkFrame(card, portrait, 51, 1, false, 20).borderRadius).toBe(20);
+  expect(artworkFrame(card, portrait, 51, 1, true, 20).borderRadius).toBe(51);
+});

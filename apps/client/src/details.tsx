@@ -100,7 +100,6 @@ export function Details({
   planImmediately,
   onArtworkLayout,
   act,
-  actor,
   offer,
   close,
   gutter,
@@ -111,7 +110,6 @@ export function Details({
   planImmediately: boolean;
   onArtworkLayout: (e: LayoutChangeEvent) => void;
   act: Actions;
-  actor: (v: string) => void;
   offer?: Offer;
   close: () => void;
   gutter: number;
@@ -462,7 +460,7 @@ export function Details({
               </T>
             )}
           </View>
-          <Cast title={t} favourites={p.actors} accent={accent} onSelect={actor} />
+          <Cast title={t} favourites={p.actors} accent={accent} />
         </View>
       </View>
       <Collection title={t} p={p} accent={accent} show={act.show} />

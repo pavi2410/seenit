@@ -412,7 +412,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
         key={t.id}
         style={{ ...row, borderBottomWidth: 1, borderColor: panel, paddingBottom: 12 }}
       >
-        <ArtworkLink title={t} radius={8} uri={mode ? "" : t.poster} onPress={() => act.show(t)}>
+        <ArtworkLink id={t.id} radius={8} uri={mode ? "" : t.poster} onPress={() => act.show(t)}>
           {(node, press) => (
             <Pressable style={{ ...row, flex: 1 }} onPress={press}>
               <View
@@ -558,6 +558,10 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                     text={p.actors.includes(actor) ? "Favourite actor" : "Favourite actor +"}
                     active={p.actors.includes(actor)}
                     on={() => set({ actors: toggle(p.actors, actor) })}
+                  />
+                  <Button
+                    text="View profile"
+                    on={() => router.push({ pathname: "/actor/[name]", params: { name: actor } })}
                   />
                   <Button text="All titles" on={() => router.replace("/discover")} />
                 </View>

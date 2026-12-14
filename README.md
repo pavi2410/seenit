@@ -19,6 +19,10 @@ Each title has its own route under `/title/[id]`. Title themes use the artwork w
 
 Cast portraits use TMDB when available. For missing portraits, opening a title sends the relevant cast names in one request to English Wikipedia. Matches use freely licensed Wikimedia images with attribution under **Photo credits**. Unmatched names and unavailable images show initials.
 
+Tap a cast member for their own profile, biography, favourite setting and filmography. TMDB profiles use the person ID from the cast. When unavailable, the client looks up the actor by name on English Wikipedia and asks Wikidata for acting and voice credits using the matched item ID. Coverage varies. The app merges these results with known local titles and opens individual credits using the usual title routes.
+
+Card artwork and portraits animate into their destination screens and back. The app skips shared motion for reduced motion, missing artwork and direct links. Returning after scrolling away from the header or removing the source card skips the reverse animation.
+
 SeenIt uses [Manrope Variable](https://github.com/google/fonts/tree/main/ofl/manrope) for headings (700) and movie and series titles (800). The wordmark, body and controls use [Allo Variable](https://github.com/joshpuckett/allo/releases/tag/v1.2.5) with Friendly rounding and optical sizing. Both fonts are bundled locally under the [Manrope](apps/client/assets/fonts/Manrope-OFL.txt) and [Allo](apps/client/assets/fonts/OFL.txt) licenses.
 
 ## Connect the API

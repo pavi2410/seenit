@@ -1,23 +1,42 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
-import { useQuery } from "@tanstack/react-query";
+import { router } from "expo-router";
+import { ArtworkLink } from "./artwork-motion";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import type { Title } from "@seenit/core";
 import { T, dim, row, open } from "./ui";
 import { Item, Sheet } from "./title-controls";
 import { portraits, credits, fileKey, type Portrait } from "./portraits";
 import { ExternalLink } from "lucide-react-native";
 
-function Face({ name, url, accent }: { name: string; url?: string; accent?: string }) {
+export function Face({
+  name,
+  url,
+  accent,
+  node,
+  size,
+  onLayout,
+}: {
+  name: string;
+  url?: string;
+  accent?: string;
+  node?: React.Ref<React.ComponentRef<typeof View>>;
+  size?: number;
+  onLayout?: React.ComponentProps<typeof View>["onLayout"];
+}) {
   const [failed, setFailed] = useState<string>();
-  const words = name.trim().split(/\s+/);
+  const words = (name.trim() || "?").split(/\s+/);
   const initials = (words[0][0] + (words.length > 1 ? words.at(-1)![0] : "")).toUpperCase();
   return (
     <View
+      ref={node}
+      onLayout={onLayout}
+      collapsable={false}
       style={{
-        width: "82%",
-        aspectRatio: 1,
-        borderRadius: 100,
+        width: size || "82%",
+        aspectRatio: size ? 0.8 : 1,
+        borderRadius: size ? 20 : 100,
         overflow: "hidden",
         backgroundColor: "#272932",
         justifyContent: "center",
@@ -42,7 +61,7 @@ function Face({ name, url, accent }: { name: string; url?: string; accent?: stri
     </View>
   );
 }
-function PhotoCredits({
+export function PhotoCredits({
   photos,
   tmdb,
   close,
@@ -114,13 +133,12 @@ export function Cast({
   title,
   favourites,
   accent,
-  onSelect,
 }: {
   title: Title;
   favourites: string[];
   accent: string;
-  onSelect: (name: string) => void;
 }) {
+  const cache = useQueryClient();
   const [showCredits, show] = useState(false);
   const [width, resize] = useState(0);
   const names = [...new Set(title.cast.filter((n) => n.trim()))];
@@ -159,46 +177,68 @@ export function Cast({
             {names.map((name) => {
               const profile = title.castProfiles?.[name],
                 favourite = favourites.includes(name);
+              const uri = profile?.photo || photos[name]?.url;
+              const openActor = () => {
+                const personId = profile?.personId?.toString();
+                cache.setQueryData(["actor-preview", name, personId], {
+                  title,
+                  portrait: photos[name],
+                });
+                router.push({
+                  pathname: "/actor/[name]",
+                  params: { name, ...(personId ? { personId } : {}) },
+                });
+              };
               return (
-                <Pressable
+                <ArtworkLink
                   key={name}
-                  accessibilityRole="button"
-                  accessibilityLabel={name}
-                  accessibilityHint="Explore filmography"
-                  onPress={() => onSelect(name)}
-                  style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
-                    width: size > 0 ? size : 86,
-                    alignItems: "center",
-                    gap: 7,
-                    opacity: pressed ? 0.7 : 1,
-                    transform: [{ scale: hovered ? 1.03 : 1 }],
-                  })}
+                  id={"actor-" + name}
+                  radius={size * 0.41}
+                  uri={uri}
+                  onPress={openActor}
                 >
-                  <Face
-                    name={name}
-                    url={profile?.photo || photos[name]?.url}
-                    accent={favourite ? accent : undefined}
-                  />
-                  <T
-                    weight="bold"
-                    numberOfLines={2}
-                    size={14}
-                    style={{ textAlign: "center" }}
-                    color={favourite ? accent : undefined}
-                  >
-                    {name}
-                  </T>
-                  {!!profile?.character && (
-                    <T
-                      color={dim}
-                      size={12}
-                      numberOfLines={2}
-                      style={{ textAlign: "center", marginTop: -4 }}
+                  {(node, press) => (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={name}
+                      accessibilityHint="Explore filmography"
+                      onPress={press}
+                      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
+                        width: size > 0 ? size : 86,
+                        alignItems: "center",
+                        gap: 7,
+                        opacity: pressed ? 0.7 : 1,
+                        transform: [{ scale: hovered ? 1.03 : 1 }],
+                      })}
                     >
-                      {profile.character}
-                    </T>
+                      <Face
+                        name={name}
+                        url={uri}
+                        node={node}
+                        accent={favourite ? accent : undefined}
+                      />
+                      <T
+                        weight="bold"
+                        numberOfLines={2}
+                        size={14}
+                        style={{ textAlign: "center" }}
+                        color={favourite ? accent : undefined}
+                      >
+                        {name}
+                      </T>
+                      {!!profile?.character && (
+                        <T
+                          color={dim}
+                          size={12}
+                          numberOfLines={2}
+                          style={{ textAlign: "center", marginTop: -4 }}
+                        >
+                          {profile.character}
+                        </T>
+                      )}
+                    </Pressable>
                   )}
-                </Pressable>
+                </ArtworkLink>
               );
             })}
           </View>

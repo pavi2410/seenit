@@ -5,7 +5,7 @@ import { betterAuth } from "better-auth";
 import { Pool } from "pg";
 import { z } from "zod";
 import { db, connectionString } from "./db";
-import { catalog, detail, collection } from "./tmdb";
+import { catalog, detail, collection, actorProfile } from "./tmdb";
 import readProfile from "./profile.sql";
 import alerts from "./alerts.sql";
 const web = process.env.WEB_ORIGIN || "http://localhost:8087";
@@ -33,6 +33,11 @@ app.get("/catalog", async (c) => {
   const q = c.req.query("q")?.trim() || "";
   if (q.length > 120) return c.json({ error: "Query too long" }, 400);
   return c.json(await catalog(country.parse(c.req.query("country")), q));
+});
+app.get("/actor/:id", async (c) => {
+  const id = z.coerce.number().int().positive().safeParse(c.req.param("id"));
+  if (!id.success) return c.json({ error: "Invalid actor" }, 400);
+  return c.json(await actorProfile(id.data));
 });
 app.get("/collection/:id", async (c) => {
   const id = z.coerce.number().int().positive().safeParse(c.req.param("id"));
