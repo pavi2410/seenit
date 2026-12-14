@@ -1,5 +1,6 @@
 import { test, expect } from "bun:test";
 import { normalize, imdb, type Meta } from "../src/cinemeta";
+import { seasonGuide } from "../src/seasons";
 import { fresh, progress, continuing, complete, related } from "@seenit/core";
 const film: Meta = { type: "movie", id: "tt0000001", name: "Test movie", releaseInfo: "2023" };
 const series: Meta = {
@@ -45,6 +46,17 @@ test("season changes ignore specials and respect unannounced episodes", () => {
   expect(continuing(t, p, "2026-03-09")).toBeFalse();
   expect(continuing(t, p, "2026-03-10")).toBeTrue();
   expect(continuing(t, progress(p, t, 2), "2027-01-01")).toBeFalse();
+});
+test("season labels use the premiere year, including seasons that run into the next year", () => {
+  const t = normalize(series);
+  t.episodes[2].date = "2027-01-01";
+  t.episodes.push({ s: 3, e: 1, date: "" });
+  const { label, rows, counts } = seasonGuide(t, 2, 2);
+  expect(label(1)).toBe("Season 1 · 2023");
+  expect(label(2)).toBe("Season 2 · 2026");
+  expect(label(3)).toBe("Season 3");
+  expect(rows.map((r) => r.index)).toEqual([1, 2]);
+  expect(counts.get(2)?.watched).toBe(1);
 });
 test("related recommendations explain shared cast and exclude hidden or watched titles", () => {
   const t = normalize({ ...film, cast: ["Actor"] });

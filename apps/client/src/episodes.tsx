@@ -13,6 +13,7 @@ import {
 } from "lucide-react-native";
 import { localDay, type Episode, type Title } from "@seenit/core";
 import { dateLabel, time } from "./data";
+import { seasonGuide } from "./seasons";
 import { Item, Sheet, line } from "./title-controls";
 import { T, Button, row, dim, ink } from "./ui";
 
@@ -135,15 +136,7 @@ export function Episodes({
   const [spoilers, reveal] = useState(false);
   const [peek, revealEpisode] = useState(false);
   const [chosenPage, go] = useState<number>();
-  const counts = new Map<number, { total: number; watched: number }>();
-  const rows: { ep: Episode; index: number }[] = [];
-  t.episodes.forEach((ep, index) => {
-    const stats = counts.get(ep.s) ?? { total: 0, watched: 0 };
-    stats.total++;
-    if (index < current) stats.watched++;
-    counts.set(ep.s, stats);
-    if (ep.s === season) rows.push({ ep, index });
-  });
+  const { counts, rows, label } = seasonGuide(t, current, season);
   const seen = counts.get(season)?.watched ?? 0;
   const today = localDay();
   const pages = Math.ceil(rows.length / pageSize);
@@ -156,14 +149,14 @@ export function Episodes({
   const protectedDetails = !spoilers && !peek && typeof panel === "number" && panel > current;
   return (
     <View style={{ gap: 4 }}>
-      <View style={{ ...row, justifyContent: "space-between" }}>
+      <View style={{ ...row, justifyContent: "space-between", flexWrap: "wrap" }}>
         <T variant="heading" size={22}>
           Episodes
         </T>
         {counts.size > 1 ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={"Choose season, Season " + season}
+            accessibilityLabel={"Choose season, " + label(season)}
             onPress={() => open("seasons")}
             style={({ pressed }) => ({
               ...row,
@@ -174,12 +167,12 @@ export function Episodes({
               backgroundColor: pressed ? "#373942" : "#202129",
             })}
           >
-            <T weight="bold">Season {season}</T>
+            <T weight="bold">{label(season)}</T>
             <ChevronDown size={16} color={accent} />
           </Pressable>
         ) : (
           <T color={dim} weight="bold">
-            Season {season}
+            {label(season)}
           </T>
         )}
       </View>
@@ -287,7 +280,7 @@ export function Episodes({
           {[...counts].map(([s, stats]) => (
             <Item
               key={s}
-              title={"Season " + s}
+              title={label(s)}
               detail={stats.watched + " of " + stats.total + " watched"}
               checked={s === season}
               accent={s === season ? accent : undefined}
