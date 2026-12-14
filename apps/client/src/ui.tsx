@@ -22,7 +22,15 @@ export const lime = "#d4fb57",
 export const row: ViewStyle = { flexDirection: "row", alignItems: "center", gap: 10 };
 export const wrap: ViewStyle = { ...row, flexWrap: "wrap", gap: 8 };
 const weights = { medium: 500, bold: 700, heavy: 800 } as const;
-function typography(weight: keyof typeof weights, size: number) {
+type Variant = "body" | "heading" | "title";
+function typography(weight: keyof typeof weights, size: number, variant: Variant = "body") {
+  if (variant !== "body") {
+    return {
+      fontFamily: "ManropeVariable",
+      fontSize: size,
+      fontVariationSettings: `'wght' ${weights[weight]}`,
+    };
+  }
   // Allo's Friendly cut is ROND 50. Its optical-size axis covers 9–32.
   const optical = Math.min(32, Math.max(9, size));
   return {
@@ -34,14 +42,24 @@ function typography(weight: keyof typeof weights, size: number) {
 export function T({
   size = 14,
   color = "#f8f8fa",
-  weight = "medium",
+  variant = "body",
+  weight = variant === "title" ? "heavy" : variant === "heading" ? "bold" : "medium",
   style,
   ...props
-}: TextProps & { size?: number; color?: string; weight?: keyof typeof weights }) {
+}: TextProps & {
+  size?: number;
+  color?: string;
+  weight?: keyof typeof weights;
+  variant?: Variant;
+}) {
   return (
     <Text
+      accessibilityRole={variant === "heading" ? "header" : undefined}
       {...props}
-      style={[{ ...typography(weight, size), color, lineHeight: Math.ceil(size * 1.38) }, style]}
+      style={[
+        { ...typography(weight, size, variant), color, lineHeight: Math.ceil(size * 1.38) },
+        style,
+      ]}
     />
   );
 }
@@ -121,7 +139,7 @@ export function Section({
   return (
     <View style={{ gap: 16 }}>
       <View style={row}>
-        <T weight="heavy" size={21} style={{ flex: 1 }}>
+        <T variant="heading" size={21} style={{ flex: 1 }}>
           {title}
         </T>
         {more && (
@@ -155,7 +173,7 @@ export function Rail({
   return (
     <View style={{ gap: 14 }}>
       <View style={{ ...row, gap: 6 }}>
-        <T weight="heavy" size={21} style={{ flex: 1 }}>
+        <T variant="heading" size={21} style={{ flex: 1 }}>
           {title}
         </T>
         {max > w + 2 && (

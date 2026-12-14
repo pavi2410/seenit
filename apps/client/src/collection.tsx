@@ -46,7 +46,7 @@ export function Collection({
             <Art uri={t.poster} />
           </View>
           <View style={{ flex: 1 }}>
-            <T weight="bold" color={t.id === title.id ? accent : "#fff"}>
+            <T variant="title" color={t.id === title.id ? accent : "#fff"}>
               {i + 1}. {t.name}
             </T>
             <T color={dim} size={12}>

@@ -7,6 +7,7 @@ const client = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTim
 export default function Layout() {
   const [loaded, error] = useFonts({
     AlloVariable: allo,
+    ManropeVariable: require("../../assets/fonts/ManropeVariable.ttf"),
   });
   if (!loaded && !error) return null;
   return (

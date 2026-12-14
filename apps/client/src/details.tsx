@@ -232,7 +232,12 @@ export function Details({
           colors={["transparent", accent + "26", "#14151a"]}
           style={{ flex: 1, justifyContent: "flex-end", paddingHorizontal: 22, paddingBottom: 5 }}
         >
-          <T weight="heavy" size={30} style={{ textShadowColor: "black", textShadowRadius: 10 }}>
+          <T
+            variant="title"
+            accessibilityRole="header"
+            size={30}
+            style={{ textShadowColor: "black", textShadowRadius: 10 }}
+          >
             {t.name}
           </T>
         </LinearGradient>

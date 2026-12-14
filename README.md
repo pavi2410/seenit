@@ -15,7 +15,7 @@ Open [SeenIt](http://localhost:8087/). Without an API URL, the app uses 87 sampl
 
 Try filtering Discover by Hindi, opening a title, selecting a cast member and queuing an unseen film. On Home, Continue Watching uses the progress you record in SeenIt. Streaming accounts do not share playback history with the app.
 
-The app uses [Allo Variable](https://github.com/joshpuckett/allo/releases/tag/v1.2.5) with Friendly rounding. The shared text styles set weight and optical size. Web loads WOFF2 and native builds load TTF. See the [font license](apps/client/assets/fonts/OFL.txt).
+SeenIt uses [Manrope Variable](https://github.com/google/fonts/tree/main/ofl/manrope) for headings (700) and movie and series titles (800). The wordmark, body and controls use [Allo Variable](https://github.com/joshpuckett/allo/releases/tag/v1.2.5) with Friendly rounding and optical sizing. Both fonts are bundled locally under the [Manrope](apps/client/assets/fonts/Manrope-OFL.txt) and [Allo](apps/client/assets/fonts/OFL.txt) licenses.
 
 ## Connect the API
 

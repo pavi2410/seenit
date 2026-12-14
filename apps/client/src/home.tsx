@@ -53,7 +53,7 @@ export function Poster({
         >
           <Art uri={t.poster} />
         </View>
-        <T weight="bold" numberOfLines={1}>
+        <T variant="title" numberOfLines={1}>
           {t.name}
         </T>
       </Pressable>
@@ -174,7 +174,7 @@ export function Home({
             </View>
             <Pressable onPress={() => act.show(t)}>
               <T
-                weight="heavy"
+                variant="title"
                 size={small ? (width < 390 ? 29 : 34) : Math.min(59, width * 0.05)}
                 numberOfLines={2}
                 style={{ maxWidth: width * 0.82, lineHeight: small ? 40 : 66 }}
@@ -334,7 +334,7 @@ export function Home({
                   </View>
                 </View>
                 <View style={row}>
-                  <T weight="bold" numberOfLines={1} style={{ flex: 1 }} size={15}>
+                  <T variant="title" numberOfLines={1} style={{ flex: 1 }} size={15}>
                     {x.name}
                   </T>
                   <T color={dim} size={12}>

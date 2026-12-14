@@ -363,7 +363,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
             <Art uri={t.poster} />
           </View>
           <View style={{ flex: 1, gap: 4 }}>
-            <T weight="bold">{t.name}</T>
+            <T variant="title">{t.name}</T>
             <T size={13} color={dim}>
               {sub}
             </T>
@@ -380,7 +380,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   }
   const preferences = (
     <>
-      <T weight="heavy" size={25}>
+      <T variant="heading" size={25}>
         Preferences
       </T>
       <Section title="Watching from">
@@ -476,7 +476,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
       <ScrollView ref={scroll} contentContainerStyle={{ alignItems: "center", paddingBottom: 55 }}>
         <View style={{ width: w, gap: small ? 22 : 30, paddingTop: page ? 16 : 0 }}>
           {page > 0 && (
-            <T weight="heavy" size={32}>
+            <T variant="heading" size={32}>
               {actor || pages[page]}
             </T>
           )}
