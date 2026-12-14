@@ -1,4 +1,6 @@
 import { useAccent } from "./theme";
+import { bannerHeight, LoadingCast, LoadingEpisodes } from "./title-loading";
+import { Block, Loading, Paragraph } from "./loading";
 import { Cast } from "./cast";
 import { Collection, Related } from "./collection";
 import {
@@ -186,7 +188,16 @@ export function Details({
   const wide = width >= 840;
   const sectionGap = wide ? 32 : 24;
   const premiere = !!upcoming && upcoming === t.date;
-  const split = wide && (hasEpisodes || t.cast.length > 0);
+  const pending = (loading || details.isLoading) && !details.data;
+  const waitingForStatus =
+    pending && !done && !canWatch && (!upcoming || (t.series && !hasEpisodes));
+  const showEpisodes = hasEpisodes || (pending && t.series);
+  const cast = t.cast.length ? (
+    <Cast title={t} favourites={p.actors} accent={accent} />
+  ) : pending ? (
+    <LoadingCast />
+  ) : null;
+  const split = wide && (showEpisodes || !!cast);
   const finish = (message: string) => {
     dismiss();
     act.note(message);
@@ -247,7 +258,7 @@ export function Details({
         <View
           onLayout={onArtworkLayout}
           style={{
-            minHeight: Math.max(288, Math.min(420, height * 0.5, width * 0.74)),
+            minHeight: bannerHeight(width, height),
             justifyContent: "flex-end",
             backgroundColor: accent + "15",
             overflow: "hidden",
@@ -310,6 +321,11 @@ export function Details({
             >
               {t.name}
             </T>
+            {!meta && pending && (
+              <Loading label="Loading title information" style={{ paddingVertical: 4 }}>
+                <Block width="50%" />
+              </Loading>
+            )}
             {!!meta && (
               <T color="#dedee6" size={14}>
                 {meta}
@@ -341,7 +357,11 @@ export function Details({
             }}
           >
             <View style={{ width: wide ? "44%" : "100%", gap: 8 }}>
-              {done || (rec && !canWatch && next) ? (
+              {waitingForStatus ? (
+                <Loading label="Loading watch status">
+                  <Block height={52} radius={15} />
+                </Loading>
+              ) : done || (rec && !canWatch && next) ? (
                 <View style={{ ...row, minHeight: 52, justifyContent: "center" }}>
                   <CircleCheck size={21} color={accent} />
                   <T color={accent} weight="bold" size={16}>
@@ -366,11 +386,7 @@ export function Details({
                 />
               ) : (
                 <T color={dim}>
-                  {loading
-                    ? "Loading details…"
-                    : t.series
-                      ? "Episode dates unavailable"
-                      : "Release date unavailable"}
+                  {t.series ? "Episode dates unavailable" : "Release date unavailable"}
                 </T>
               )}
               {!!upcoming && !premiere && (
@@ -407,33 +423,39 @@ export function Details({
         </View>
       </View>
       <View style={{ flexDirection: split ? "row" : "column", gap: split ? 48 : sectionGap }}>
-        {hasEpisodes && (
+        {showEpisodes && (
           <View style={wide ? { flex: 1.35 } : undefined}>
-            <Episodes
-              key={season}
-              t={t}
-              current={current}
-              season={season}
-              pick={pick}
-              record={record}
-              accent={accent}
-            />
+            {hasEpisodes ? (
+              <Episodes
+                loading={details.isLoading}
+                key={season}
+                t={t}
+                current={current}
+                season={season}
+                pick={pick}
+                record={record}
+                accent={accent}
+              />
+            ) : (
+              <LoadingEpisodes header />
+            )}
           </View>
         )}
         <View
           style={{
             gap: sectionGap,
-            paddingTop: wide && hasEpisodes ? 8 : 0,
-            ...(split ? { flex: hasEpisodes ? 1 : 1.35 } : {}),
+            paddingTop: wide && showEpisodes ? 8 : 0,
+            ...(split ? { flex: showEpisodes ? 1 : 1.35 } : {}),
           }}
         >
-          {(!!t.overview || !!t.director) && (
+          {(!!t.overview || !!t.director || pending) && (
             <View style={{ gap: 8 }}>
-              {(hasEpisodes || wide) && (
+              {(showEpisodes || wide) && (
                 <T variant="heading" size={21}>
                   {t.series ? "About the series" : "About the movie"}
                 </T>
               )}
+              {!t.overview && pending && <Paragraph label="Loading synopsis" />}
               {!!t.overview && (
                 <T color="#dedee6" size={15} style={{ lineHeight: 23, maxWidth: 740 }}>
                   {t.overview}
@@ -487,21 +509,24 @@ export function Details({
                   </View>
                 ) : null,
               )}
-            {details.isFetching && <T color={dim}>Checking listings…</T>}
-            {connected && !details.isFetching && (
+            {connected && !available && pending && (
+              <Loading label="Checking availability">
+                <Block width="63%" height={16} />
+              </Loading>
+            )}
+            {details.isError && !details.data && (
+              <Button text="Season unavailable · Retry" on={() => void details.refetch()} />
+            )}
+            {connected && available && (
               <T color={dim} size={12}>
                 {hasListing ? "Availability via JustWatch" : "No confirmed listings"}
                 {t.series ? " · Season " + season : ""}
               </T>
             )}
           </View>
-          {hasEpisodes && <Cast title={t} favourites={p.actors} accent={accent} />}
+          {showEpisodes && cast}
         </View>
-        {!hasEpisodes && !!t.cast.length && (
-          <View style={wide ? { flex: 1 } : undefined}>
-            <Cast title={t} favourites={p.actors} accent={accent} />
-          </View>
-        )}
+        {!showEpisodes && !!cast && <View style={wide ? { flex: 1 } : undefined}>{cast}</View>}
       </View>
       <Collection title={t} p={p} accent={accent} show={act.show} />
       {lore[world] && (

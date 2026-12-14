@@ -21,6 +21,7 @@ import { useArtworkTarget } from "../../artwork-motion";
 import { useActions } from "../../actions";
 import { useAccent } from "../../theme";
 import { Art, Button, T, row, wrap, dim, ink, open } from "../../ui";
+import { Paragraph, PosterGrid } from "../../loading";
 import { Poster } from "../../home";
 
 export default function ActorRoute() {
@@ -96,14 +97,16 @@ export default function ActorRoute() {
   const abbreviated = !!bio && bio.length > introLength;
   const intro =
     abbreviated && !expanded ? bio.slice(0, introLength).replace(/\s+\S*$/, "") + "…" : bio;
-  const loading = tmdb.isFetching || wiki.isFetching || works.isFetching;
+  const profileLoading = tmdb.isLoading || wiki.isLoading;
+  const loading = !tmdb.data && (profileLoading || works.isLoading);
   const failed =
     !tmdb.data && (works.isError || wiki.isError || (tmdb.isError && !works.data && !loading));
   const source = tmdb.data?.biography
     ? "https://www.themoviedb.org/person/" + personId
     : wiki.data?.source;
   const biography = (
-    <View style={{ gap: 10, maxWidth: 680 }}>
+    <View style={{ gap: 10, maxWidth: 680, width: "100%" }}>
+      {profileLoading && !bio && <Paragraph label="Loading biography" />}
       {!!bio && (
         <T size={small ? 14 : 15} color="#e1e1e6" style={{ lineHeight: 22 }}>
           {intro}
@@ -213,6 +216,7 @@ export default function ActorRoute() {
               size={small ? Math.min(132, content * 0.33) : 196}
               name={name}
               url={photo}
+              loading={profileLoading}
             />
             <View style={{ flex: 1, gap: small ? 12 : 15, alignItems: "flex-start" }}>
               <T
@@ -242,8 +246,8 @@ export default function ActorRoute() {
             <T variant="heading" size={23} style={{ flex: 1 }}>
               Filmography
             </T>
-            {loading ? (
-              <ActivityIndicator color={accent} />
+            {loading && shown.length ? (
+              <ActivityIndicator accessibilityLabel="Loading filmography" color={accent} />
             ) : (
               titles.length > 0 && (
                 <T size={13} color={dim}>
@@ -266,7 +270,7 @@ export default function ActorRoute() {
               />
             ))}
           </View>
-          {failed && (
+          {failed && !loading && (
             <View style={row}>
               <T color={dim} style={{ flex: 1 }}>
                 Some credits couldn’t load.
@@ -278,7 +282,10 @@ export default function ActorRoute() {
               />
             </View>
           )}
-          {!loading && !shown.length && (
+          {loading && !shown.length && (
+            <PosterGrid label="Loading filmography" cols={cols} width={poster} gap={gap} rows={2} />
+          )}
+          {!failed && !loading && !shown.length && (
             <T color={dim}>
               {titles.length ? "No titles match this filter." : "No credits available yet."}
             </T>

@@ -1,3 +1,4 @@
+import { PosterGrid } from "./loading";
 import { ArtworkLink } from "./artwork-motion";
 import { View, Pressable, useWindowDimensions, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -85,12 +86,14 @@ export function Poster({
   );
 }
 export function Home({
+  loading,
   items,
   allowed,
   p,
   act,
   width,
 }: {
+  loading: boolean;
   items: Title[];
   allowed: Title[];
   p: Profile;
@@ -254,6 +257,17 @@ export function Home({
             <Poster key={t.id} t={t} p={p} act={act} width={poster} reason={reason} />
           ))}
         </Rail>
+      ) : loading ? (
+        <View style={{ gap: 12, overflow: "hidden" }}>
+          <T variant="heading" size={21}>
+            Picked for you
+          </T>
+          <PosterGrid
+            width={poster}
+            cols={Math.floor((width + 16) / (poster + 16))}
+            label="Loading recommendations"
+          />
+        </View>
       ) : (
         <T color={dim}>No fresh picks yet. Discover more titles or adjust your preferences.</T>
       )}

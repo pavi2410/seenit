@@ -39,6 +39,15 @@ test("one tap starts a movie and finishing it clears the queue", () => {
   expect(complete(movie, done)).toBeTrue();
   expect(done.queue).toEqual([]);
 });
+test("series progress stays undecided until a preview has its episode list", () => {
+  const full = normalize(series);
+  const preview = normalize({ ...series, videos: undefined });
+  const watching = progress(fresh(), full, 1);
+  expect(complete(preview, watching)).toBeFalse();
+  expect(continuing(preview, watching)).toBeFalse();
+  expect(continuing(full, watching, "2026-03-10")).toBeTrue();
+  expect(complete(full, progress(watching, full, full.episodes.length))).toBeTrue();
+});
 test("season changes ignore specials and respect unannounced episodes", () => {
   const t = normalize(series);
   expect(t.episodes.map((e) => e.s)).toEqual([1, 2, 2]);

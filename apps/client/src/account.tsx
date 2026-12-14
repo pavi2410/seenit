@@ -3,6 +3,7 @@ import { Platform, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Profile } from "@seenit/core";
 import { api, url, useLibrary } from "./data";
+import { Paragraph } from "./loading";
 import { Button, T, Section, Input, dim, wrap } from "./ui";
 import { cancel, deviceToken } from "./device";
 type Session = { user: { email: string; id: string } } | null;
@@ -15,13 +16,20 @@ function useSession() {
     retry: false,
   });
 }
-export function Inbox() {
-  const { data: session } = useSession();
+export function Inbox({ empty, restoring }: { empty: boolean; restoring: boolean }) {
+  const { data: session, isLoading } = useSession();
   const inbox = useQuery({
     queryKey: ["alerts", session?.user.id],
     enabled: !!session,
     queryFn: () => api<{ message: string; stamp: string }[]>("/me/alerts"),
   });
+  if (isLoading || inbox.isLoading || (restoring && empty && !inbox.data?.length)) {
+    return <Paragraph label="Loading reminders" />;
+  }
+  if (inbox.isError && !inbox.data)
+    return <Button text="Retry loading alerts" on={() => void inbox.refetch()} />;
+  if (empty && !inbox.data?.length)
+    return <T color={dim}>Follow a release or plan a watch to see reminders here.</T>;
   return (
     <>
       {inbox.data?.map((item) => (
@@ -37,8 +45,12 @@ export function Account() {
     [password, edit] = useState(""),
     [message, say] = useState(""),
     [confirm, ask] = useState("");
-  const { data: session, refetch } = useSession();
-  const { data: cloud, refetch: refresh } = useQuery({
+  const { data: session, refetch, isLoading } = useSession();
+  const {
+    data: cloud,
+    refetch: refresh,
+    isLoading: loadingBackup,
+  } = useQuery({
     queryKey: ["cloud", session?.user.id],
     enabled: !!session,
     queryFn: () => api<Cloud>("/me/profile"),
@@ -116,7 +128,9 @@ export function Account() {
   }
   return (
     <Section title="Profile backup">
-      {session ? (
+      {isLoading ? (
+        <Paragraph label="Loading account" />
+      ) : session ? (
         <>
           <T>{session.user.email}</T>
           {Platform.OS !== "web" && (
@@ -129,6 +143,7 @@ export function Account() {
             Save to sync your library, preferences and followed titles. Local changes stay on this
             device until you save again.
           </T>
+          {loadingBackup && <Paragraph label="Checking backup" />}
           <View style={wrap}>
             {cloud && (
               <Button

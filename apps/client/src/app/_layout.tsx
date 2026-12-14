@@ -1,4 +1,8 @@
 import { ArtworkTransitions } from "../artwork-motion";
+import { Clapperboard } from "lucide-react-native";
+import { View } from "react-native";
+import { useLibraryReady } from "../data";
+import { ink, lime } from "../ui";
 import { allo } from "../font";
 import { Stack } from "expo-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -10,7 +14,20 @@ export default function Layout() {
     AlloVariable: allo,
     ManropeVariable: require("../../assets/fonts/ManropeVariable.ttf"),
   });
-  if (!loaded && !error) return null;
+  const ready = useLibraryReady();
+  if (!ready || (!loaded && !error))
+    return (
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel="Opening SeenIt"
+        style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: ink }}
+      >
+        <View style={{ backgroundColor: lime, borderRadius: 17, padding: 12 }}>
+          <Clapperboard size={36} color={ink} strokeWidth={2.5} />
+        </View>
+      </View>
+    );
   return (
     <QueryClientProvider client={client}>
       <StatusBar style="light" />

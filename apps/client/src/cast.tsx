@@ -17,9 +17,11 @@ export function Face({
   node,
   size,
   onLayout,
+  loading,
 }: {
   name: string;
   url?: string;
+  loading?: boolean;
   accent?: string;
   node?: React.Ref<React.ComponentRef<typeof View>>;
   size?: number;
@@ -45,10 +47,7 @@ export function Face({
         borderColor: accent || "#ffffff18",
       }}
     >
-      <T weight="bold" size={21} color={accent || "#cbceda"}>
-        {initials}
-      </T>
-      {!!url && failed !== url && (
+      {url && failed !== url ? (
         <Image
           source={url}
           contentFit="cover"
@@ -57,6 +56,12 @@ export function Face({
           onError={() => setFailed(url)}
           style={{ position: "absolute", inset: 0 }}
         />
+      ) : (
+        !loading && (
+          <T weight="bold" size={21} color={accent || "#cbceda"}>
+            {initials}
+          </T>
+        )
       )}
     </View>
   );
@@ -145,7 +150,7 @@ export function Cast({
   const missing = names
     .filter((n) => !title.castProfiles?.[n]?.photo && !n.includes("|"))
     .slice(0, 50);
-  const { data: photos = {} } = useQuery({
+  const { data: photos = {}, isLoading } = useQuery({
     queryKey: ["cast-photos", missing],
     queryFn: ({ signal }) => portraits(missing, signal),
     enabled: missing.length > 0,
@@ -209,7 +214,13 @@ export function Cast({
                     transform: [{ scale: hovered ? 1.03 : 1 }],
                   })}
                 >
-                  <Face name={name} url={uri} node={node} accent={favourite ? accent : undefined} />
+                  <Face
+                    loading={isLoading && missing.includes(name)}
+                    name={name}
+                    url={uri}
+                    node={node}
+                    accent={favourite ? accent : undefined}
+                  />
                   <T
                     weight="bold"
                     numberOfLines={2}

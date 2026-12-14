@@ -2,7 +2,14 @@ import { ArtworkLink } from "./artwork-motion";
 import { Account, Inbox } from "./account";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { View, Pressable, Modal, ScrollView, useWindowDimensions } from "react-native";
+import {
+  ActivityIndicator,
+  View,
+  Pressable,
+  Modal,
+  ScrollView,
+  useWindowDimensions,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   House,
@@ -37,6 +44,7 @@ import {
   dateLabel,
 } from "./data";
 import { Button, Art, Input, Section, T, Chips, lime, ink, dim, panel, row, wrap } from "./ui";
+import { ListRow, PosterGrid } from "./loading";
 import { Home, Poster } from "./home";
 import { useHealth, useActions } from "./actions";
 import { discover, lookup, imdb } from "./cinemeta";
@@ -220,9 +228,10 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
     (genre || spoken || limit !== "Any length" || !["All", "Movies", "Series"].includes(category));
   const [checked, checkMore] = useState(8);
   useEffect(() => checkMore(8), [term]);
-  const hydrate = useQuery({
+  const hydrate = useQuery<Title[]>({
     queryKey: ["filter-details", term, checked],
     enabled: !!needDetails && !!results.length,
+    placeholderData: (previous, old) => (old?.queryKey[1] === term ? previous : undefined),
     queryFn: async ({ signal }) => {
       const titles: Title[] = [];
       const pending = results.slice(0, checked).filter((t) => !t.overview);
@@ -390,19 +399,27 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
         } as Record<string, boolean>
       )[lib],
   );
-  function grid(ts: Title[]) {
+  const restoring =
+    trackedTitles.isLoading || recovered.isLoading || (!!tracked.length && health.isLoading);
+  const catalogLoading = remote.isLoading || browse.isLoading || health.isLoading;
+  const finding = catalogLoading || query.trim() !== q || hydrate.isFetching;
+  const posterWidth = Math.floor((w + 16) / cols) - 16;
+  function grid(ts: Title[], loading: boolean) {
     return ts.length ? (
       <View style={{ ...wrap, alignItems: "flex-start", gap: 16, rowGap: 26 }}>
         {ts.slice(0, visible).map((t) => (
-          <Poster key={t.id} t={t} width={Math.floor((w + 16) / cols) - 16} p={p} act={act} />
+          <Poster key={t.id} t={t} width={posterWidth} p={p} act={act} />
         ))}
         {ts.length > visible && <Button text="Show more" on={() => limitGrid(visible + 30)} />}
       </View>
-    ) : searching &&
-      (browse.isFetching ||
-        hydrate.isFetching ||
-        remote.isFetching ||
-        query.trim() !== q) ? null : (
+    ) : loading ? (
+      <PosterGrid
+        label={page === 4 ? "Loading library" : "Loading titles"}
+        width={posterWidth}
+        cols={cols}
+        rows={2}
+      />
+    ) : page === 1 && (browse.isError || browse.isPaused || remote.isPaused) ? null : (
       <T color={dim}>No titles here yet. Try another filter or explore Discover.</T>
     );
   }
@@ -549,7 +566,16 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
           {(health.isError || remote.isError) && (
             <T color="#efbc75">Live catalogue unavailable. Using the public catalogue.</T>
           )}
-          {page === 0 && <Home items={items} allowed={allowed} p={p} act={act} width={w} />}
+          {page === 0 && (
+            <Home
+              loading={catalogLoading || restoring}
+              items={items}
+              allowed={allowed}
+              p={p}
+              act={act}
+              width={w}
+            />
+          )}
           {page === 1 && (
             <>
               {actor ? (
@@ -622,6 +648,9 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                       }}
                     />
                   )}
+                  {finding && !!find.length && (
+                    <ActivityIndicator accessibilityLabel="Finding titles" color={lime} />
+                  )}
                 </View>
                 {expanded && (
                   <View style={{ gap: 14, paddingTop: 6 }}>
@@ -658,19 +687,17 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                       <Button
                         small
                         primary
-                        text={"Show " + find.length + " titles"}
+                        text={finding ? "Show results" : "Show " + find.length + " titles"}
                         on={() => expand(false)}
                       />
                     </View>
                   </View>
                 )}
               </View>
-              {searching &&
-                (query.trim() !== q ||
-                  browse.isFetching ||
-                  hydrate.isFetching ||
-                  remote.isFetching) && <T color={dim}>Searching movies and series…</T>}
-              {(browse.isError || browse.data?.pages.some((page) => page.partial)) && (
+              {(browse.isPaused || remote.isPaused) && (
+                <T color={dim}>Offline · Showing available titles</T>
+              )}
+              {!finding && (browse.isError || browse.data?.pages.some((page) => page.partial)) && (
                 <View style={wrap}>
                   <T color={dim}>Some online results are unavailable.</T>
                   <Button small text="Retry" on={() => void browse.refetch()} />
@@ -680,15 +707,18 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                 (spoken || category === "Bollywood" || category === "Hollywood") && (
                   <T color={dim}>Only results with confirmed language information are shown.</T>
                 )}
-              {grid(find)}
-              {!!needDetails && results.length > checked && (
+              {grid(find, finding)}
+              {!finding && !!needDetails && results.length > checked && (
                 <Button text="Check more matches" on={() => checkMore(checked + 8)} />
               )}
-              {browse.hasNextPage && find.length <= visible && !searching && (
-                <Button
-                  text={browse.isFetchingNextPage ? "Loading…" : "Load more titles"}
-                  on={() => void browse.fetchNextPage()}
-                />
+              {browse.isFetchingNextPage ? (
+                <PosterGrid label="Loading more titles" width={posterWidth} cols={cols} />
+              ) : (
+                browse.hasNextPage &&
+                find.length <= visible &&
+                !searching && (
+                  <Button text="Load more titles" on={() => void browse.fetchNextPage()} />
+                )
               )}
             </>
           )}
@@ -697,6 +727,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
               {!p.queue.length && <Button text="Find a title" on={() => navigate(1)} />}
               {p.queue.map((id, i) => {
                 const t = items.find((x) => x.id === id);
+                if (!t && restoring) return <ListRow key={id} label="Loading queued title" />;
                 return (
                   t &&
                   line(
@@ -741,6 +772,8 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                   planned.map((t) =>
                     line(t, (p.plans[t.id] < Date.now() ? "Missed · " : "") + stamp(p.plans[t.id])),
                   )
+                ) : restoring && Object.keys(p.plans).length ? (
+                  <ListRow label="Loading plans" />
                 ) : (
                   <View style={{ gap: 12, alignItems: "flex-start" }}>
                     <T color={dim}>Choose a movie or episode and tap Schedule to plan a watch.</T>
@@ -773,6 +806,8 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                       />,
                     ),
                   )
+                ) : catalogLoading || restoring ? (
+                  <ListRow label="Loading upcoming releases" />
                 ) : (
                   <T color={dim}>No confirmed dates.</T>
                 )}
@@ -795,7 +830,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                 chosen={[lib]}
                 on={shelf}
               />
-              {grid(mine)}
+              {grid(mine, restoring)}
             </>
           )}
           <View style={{ ...wrap, justifyContent: "space-between", marginTop: 10 }}>
@@ -855,14 +890,16 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                 preferences
               ) : (
                 <Section title="Reminders">
-                  {!!url && <Inbox />}
+                  <Inbox
+                    empty={!planned.length && !events.some((e) => p.following.includes(e.t.id))}
+                    restoring={
+                      restoring && (p.following.length > 0 || Object.keys(p.plans).length > 0)
+                    }
+                  />
                   {planned.map((t) => line(t, stamp(p.plans[t.id])))}
                   {events
                     .filter((e) => p.following.includes(e.t.id))
                     .map(({ t, name, date }) => line(t, name + " · " + dateLabel(date)))}
-                  {!planned.length && !events.some((e) => p.following.includes(e.t.id)) && (
-                    <T color={dim}>Follow a release or plan a watch to see reminders here.</T>
-                  )}
                   <Button text="Open calendar" on={() => navigate(3)} />
                 </Section>
               )}

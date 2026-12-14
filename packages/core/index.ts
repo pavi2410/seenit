@@ -102,7 +102,8 @@ export function next(t: Title, p: Profile) {
 }
 export function complete(t: Title, p: Profile) {
   const at = p.progress[t.id];
-  return !!at && (t.series ? at.index > 0 && !next(t, p) : at.index > 0);
+  // Search previews can have progress but no episode list yet.
+  return !!at && at.index > 0 && (!t.series || (t.episodes.length > 0 && !next(t, p)));
 }
 export function continuing(t: Title, p: Profile, day = localDay()) {
   return (

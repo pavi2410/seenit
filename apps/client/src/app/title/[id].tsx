@@ -1,7 +1,7 @@
 import { useArtworkTarget } from "../../artwork-motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { ScrollView, View, useWindowDimensions, ActivityIndicator } from "react-native";
+import { ScrollView, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowLeft } from "lucide-react-native";
 import type { Title, Offer } from "@seenit/core";
@@ -9,7 +9,8 @@ import { useActions, useHealth } from "../../actions";
 import { catalog, api, useLibrary } from "../../data";
 import { lookup, imdb } from "../../cinemeta";
 import { Details } from "../../details";
-import { T, ink, lime, Button } from "../../ui";
+import { LoadingTitle } from "../../title-loading";
+import { T, ink, Button } from "../../ui";
 
 export default function TitleRoute() {
   const { id, plan } = useLocalSearchParams<{ id: string; plan?: string }>();
@@ -42,6 +43,7 @@ export default function TitleRoute() {
   });
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const t = title.data?.title ?? initial;
+  const loading = title.isLoading || (!external && health.isLoading);
   const artwork = useArtworkTarget(id, t?.image || t?.poster || "");
 
   const { width } = useWindowDimensions();
@@ -71,8 +73,24 @@ export default function TitleRoute() {
             offer={title.data?.offer}
             close={back}
             gutter={gutter}
-            loading={title.isFetching}
+            loading={loading}
           />
+        ) : loading ? (
+          <>
+            <LoadingTitle gutter={gutter} series={id.startsWith("tv-")} />
+            <Button
+              icon={ArrowLeft}
+              name="Back"
+              on={back}
+              style={{
+                position: "absolute",
+                top: 14,
+                left: gutter,
+                borderRadius: 24,
+                backgroundColor: "#090a0fbc",
+              }}
+            />
+          </>
         ) : (
           <View style={{ paddingTop: 120, gap: 20, alignItems: "center" }}>
             <Button
@@ -81,19 +99,11 @@ export default function TitleRoute() {
               on={back}
               style={{ position: "absolute", top: 14, left: 0, borderRadius: 24 }}
             />
-            {title.isFetching || health.isFetching ? (
-              <ActivityIndicator color={lime} />
-            ) : (
-              <>
-                <T variant="heading" size={23}>
-                  Couldn’t load this title
-                </T>
-                {(external || connected) && (
-                  <Button text="Try again" on={() => void title.refetch()} />
-                )}
-                <Button text="Search Discover" on={() => router.replace("/discover")} />
-              </>
-            )}
+            <T variant="heading" size={23}>
+              Couldn’t load this title
+            </T>
+            {(external || connected) && <Button text="Try again" on={() => void title.refetch()} />}
+            <Button text="Search Discover" on={() => router.replace("/discover")} />
           </View>
         )}
         {t && title.isError && (

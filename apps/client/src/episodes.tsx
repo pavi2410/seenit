@@ -13,6 +13,7 @@ import {
 } from "lucide-react-native";
 import { localDay, type Episode, type Title } from "@seenit/core";
 import { dateLabel, time } from "./data";
+import { LoadingEpisodes } from "./title-loading";
 import { seasonGuide } from "./seasons";
 import { Item, Sheet, line } from "./title-controls";
 import { T, Button, row, dim, ink } from "./ui";
@@ -123,7 +124,9 @@ export function Episodes({
   pick,
   record,
   accent,
+  loading,
 }: {
+  loading: boolean;
   t: Title;
   current: number;
   season: number;
@@ -141,6 +144,8 @@ export function Episodes({
   const today = localDay();
   const pages = Math.ceil(rows.length / pageSize);
   const page = Math.max(0, Math.min(pages - 1, chosenPage ?? Math.floor(seen / pageSize)));
+  const visible = rows.slice(page * pageSize, (page + 1) * pageSize);
+  const waiting = loading && !visible.some(({ ep }) => ep.name || ep.still || ep.overview);
   const selected = typeof panel === "number" ? t.episodes[panel] : undefined;
   const close = () => {
     open(null);
@@ -213,54 +218,56 @@ export function Episodes({
           }}
         />
       </View>
-      {rows.slice(page * pageSize, (page + 1) * pageSize).map(({ ep, index }) => {
-        const watched = index < current;
-        const future = !ep.date || ep.date > today;
-        const hidden = !spoilers && index > current;
-        const next = index === current && !future;
-        const title = hidden ? "Episode " + ep.e : name(ep);
-        return (
-          <Pressable
-            key={ep.e}
-            accessibilityRole="button"
-            accessibilityLabel={title + (next ? ", up next" : watched ? ", watched" : "")}
-            onPress={() => open(index)}
-            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
-              ...row,
-              gap: width < 380 ? 8 : 12,
-              paddingVertical: 16,
-              borderBottomWidth: 1,
-              borderColor: line,
-              backgroundColor: pressed || hovered ? "#ffffff0b" : "transparent",
-            })}
-          >
-            <Still
-              ep={ep}
-              accent={accent}
-              hidden={hidden}
-              badge={next ? "Up next" : watched ? "Watched" : undefined}
-            />
-            <View style={{ flex: 1, gap: 4 }}>
-              <T variant="title" size={15} numberOfLines={2}>
-                {title}
-              </T>
-              <T size={12} color={dim} numberOfLines={2}>
-                {future && ep.date ? "Airs " + dateLabel(ep.date) : info(ep)}
-              </T>
-              {!hidden && ep.overview && (
-                <T size={13} numberOfLines={2} color="#c4c5ce">
-                  {ep.overview}
+      {waiting && <LoadingEpisodes count={visible.length} />}
+      {!waiting &&
+        visible.map(({ ep, index }) => {
+          const watched = index < current;
+          const future = !ep.date || ep.date > today;
+          const hidden = !spoilers && index > current;
+          const next = index === current && !future;
+          const title = hidden ? "Episode " + ep.e : name(ep);
+          return (
+            <Pressable
+              key={ep.e}
+              accessibilityRole="button"
+              accessibilityLabel={title + (next ? ", up next" : watched ? ", watched" : "")}
+              onPress={() => open(index)}
+              style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
+                ...row,
+                gap: width < 380 ? 8 : 12,
+                paddingVertical: 16,
+                borderBottomWidth: 1,
+                borderColor: line,
+                backgroundColor: pressed || hovered ? "#ffffff0b" : "transparent",
+              })}
+            >
+              <Still
+                ep={ep}
+                accent={accent}
+                hidden={hidden}
+                badge={next ? "Up next" : watched ? "Watched" : undefined}
+              />
+              <View style={{ flex: 1, gap: 4 }}>
+                <T variant="title" size={15} numberOfLines={2}>
+                  {title}
                 </T>
+                <T size={12} color={dim} numberOfLines={2}>
+                  {future && ep.date ? "Airs " + dateLabel(ep.date) : info(ep)}
+                </T>
+                {!hidden && ep.overview && (
+                  <T size={13} numberOfLines={2} color="#c4c5ce">
+                    {ep.overview}
+                  </T>
+                )}
+              </View>
+              {future ? (
+                <LockKeyhole size={15} color={dim} />
+              ) : (
+                <ChevronRight size={17} color={dim} />
               )}
-            </View>
-            {future ? (
-              <LockKeyhole size={15} color={dim} />
-            ) : (
-              <ChevronRight size={17} color={dim} />
-            )}
-          </Pressable>
-        );
-      })}
+            </Pressable>
+          );
+        })}
       {pages > 1 && (
         <View style={{ ...row, justifyContent: "space-between", paddingTop: 12 }}>
           <T color={dim} size={13}>

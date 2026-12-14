@@ -5,6 +5,7 @@ import { storage } from "./device";
 import sample from "./sample.json";
 export const url = process.env.EXPO_PUBLIC_API_URL;
 export const catalog = sample as Title[];
+export const useLibraryReady = create(() => false);
 export const useLibrary = create<{
   p: Profile;
   extra: Title[];
@@ -22,6 +23,8 @@ export const useLibrary = create<{
     }),
     {
       name: "seenit-v1",
+      // Release the startup screen even when local storage is unavailable.
+      onRehydrateStorage: () => () => useLibraryReady.setState(true),
       storage: createJSONStorage(() => storage),
       // A series can have thousands of episode summaries. Persist only its tracking data.
       partialize: ({ p, extra }) => ({
@@ -84,7 +87,9 @@ export const label = (t: Title, i: number) =>
   t.series
     ? t.episodes[i]
       ? "S" + t.episodes[i].s + " E" + t.episodes[i].e
-      : "Caught up"
+      : t.episodes.length
+        ? "Caught up"
+        : "Series"
     : "Movie";
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url + path, { ...init, credentials: "include" });
