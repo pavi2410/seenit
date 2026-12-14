@@ -1,4 +1,5 @@
-import { Collection } from "./collection";
+import { useAccent } from "./theme";
+import { Collection, Related } from "./collection";
 import { View, Platform, useWindowDimensions } from "react-native";
 import { useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
@@ -91,6 +92,7 @@ function Plan({
   const [day, setDay] = useState(localDay(+base));
   const [clock, setClock] = useState(prev ? base.toTimeString().slice(0, 5) : "20:00");
   const [feedback, tell] = useState("");
+  const [custom, customize] = useState(false);
   async function schedule() {
     const at = Date.parse(day + "T" + clock + ":00");
     if (
@@ -132,20 +134,39 @@ function Plan({
         })}
       </View>
       <View style={wrap}>
-        <Input
-          value={day}
-          onChangeText={setDay}
-          accessibilityLabel="Date YYYY-MM-DD"
-          placeholder="YYYY-MM-DD"
-          style={{ width: 144 }}
-        />
-        <Input
-          value={clock}
-          onChangeText={setClock}
-          accessibilityLabel="Time HH:mm"
-          placeholder="HH:mm"
-          style={{ width: 90 }}
-        />
+        {["18:00", "20:00", "22:00"].map((value) => (
+          <Button
+            key={value}
+            small
+            active={clock === value}
+            text={Number(value.slice(0, 2)) - 12 + " PM"}
+            on={() => setClock(value)}
+          />
+        ))}
+        <Button small active={custom} text="Custom" on={() => customize(!custom)} />
+      </View>
+      {Number.isFinite(Date.parse(day + "T" + clock + ":00")) && (
+        <T color={dim}>{stamp(Date.parse(day + "T" + clock + ":00"))}</T>
+      )}
+      <View style={wrap}>
+        {custom && (
+          <>
+            <Input
+              value={day}
+              onChangeText={setDay}
+              accessibilityLabel="Date YYYY-MM-DD"
+              placeholder="YYYY-MM-DD"
+              style={{ width: 144 }}
+            />
+            <Input
+              value={clock}
+              onChangeText={setClock}
+              accessibilityLabel="Time HH:mm"
+              placeholder="HH:mm"
+              style={{ width: 90 }}
+            />
+          </>
+        )}
         <Button text={prev ? "Reschedule" : "Save plan"} icon={CalendarDays} on={schedule} />
         {!!prev && (
           <Button
@@ -219,7 +240,7 @@ export function Details({
       : t.name.startsWith("Dune")
         ? "movie-693134"
         : id;
-  const accent = p.immersive
+  const fallback = p.immersive
     ? world === "tv-1399"
       ? "#94cbea"
       : world === "movie-671"
@@ -230,6 +251,7 @@ export function Details({
             ? "#aca2f3"
             : "#dd8a99"
     : lime;
+  const accent = useAccent(p.immersive, t.image || t.poster, fallback);
   function record(index: number) {
     act.record(t, index);
     pick(undefined);
@@ -259,18 +281,26 @@ export function Details({
         <Art uri={t.image || t.poster} />
         <LinearGradient
           pointerEvents="none"
-          colors={[
-            "#05060863",
-            "transparent",
-            p.immersive ? accent + "28" : "#09091144",
-            "#0c0d11e6",
-            "#0c0d11",
-          ]}
+          colors={["#05060863", "transparent", "#08090f63", "#0c0d11e6", "#0c0d11"]}
           locations={[0, 0.27, 0.52, 0.84, 1]}
           style={{ position: "absolute", inset: 0 }}
         />
+        {p.immersive && (
+          <LinearGradient
+            pointerEvents="none"
+            colors={["transparent", accent + "2a", accent + "15"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={{ position: "absolute", inset: 0 }}
+          />
+        )}
         <View style={{ paddingHorizontal: gutter, paddingTop: 115, gap: 8 }}>
-          <T color={accent} weight="heavy" size={12} style={{ letterSpacing: 1.6 }}>
+          <T
+            color={accent}
+            weight="heavy"
+            size={12}
+            style={{ letterSpacing: 1.6, textShadowColor: "#000", textShadowRadius: 6 }}
+          >
             {t.series ? "SERIES" : "MOVIE"}
             {t.year ? "   /   " + t.year : ""}
           </T>
@@ -291,7 +321,8 @@ export function Details({
               t.rating && "★ " + t.rating,
               t.lang || t.origin,
               t.series
-                ? t.episodes.length && t.episodes.at(-1)?.s + " seasons"
+                ? t.episodes.length &&
+                  (t.episodes.at(-1)?.s === 1 ? "1 season" : t.episodes.at(-1)?.s + " seasons")
                 : t.minutes && time(t.minutes),
               t.genres.slice(0, 2).join(" / "),
             ]
@@ -301,6 +332,13 @@ export function Details({
         </View>
       </View>
       <View style={{ gap: 12 }}>
+        {p.immersive && (
+          <LinearGradient
+            colors={[accent + "15", "transparent"]}
+            pointerEvents="none"
+            style={{ position: "absolute", left: -gutter, right: -gutter, height: 300, top: -22 }}
+          />
+        )}
         <View style={wrap}>
           {canWatch && !done && (
             <Button
@@ -313,12 +351,9 @@ export function Details({
           )}
           {!rec && canWatch && <Button text="Watching" icon={Eye} on={() => record(0)} />}
           {done && (
-            <Button
-              active
-              text={t.series ? "Caught up" : "Watched"}
-              icon={Check}
-              on={() => expand(!expanded)}
-            />
+            <T color={accent} weight="bold">
+              {t.series ? "Caught up" : "Watched"}
+            </T>
           )}
           {t.series && !!t.episodes.length && (
             <Button
@@ -336,6 +371,9 @@ export function Details({
             />
           )}
           {loading && !t.overview && <T color={dim}>Loading details…</T>}
+          {!loading && t.series && !t.episodes.length && (
+            <T color={dim}>Episode dates unavailable</T>
+          )}
         </View>
         {expanded && (
           <View style={{ gap: 14, backgroundColor: accent + "10", borderRadius: 18, padding: 16 }}>
@@ -429,12 +467,6 @@ export function Details({
             on={() => update({ liked: toggle(p.liked, id) })}
           />
           <Button
-            name={scheduling ? "Hide planner" : "Schedule"}
-            icon={CalendarDays}
-            active={scheduling}
-            on={() => plan(!scheduling)}
-          />
-          <Button
             name={following ? "Unfollow releases" : "Follow releases"}
             icon={Bell}
             active={following}
@@ -449,7 +481,7 @@ export function Details({
           />
         </View>
       </View>
-      {scheduling && <Plan t={t} p={p} update={update} />}
+
       {!!t.overview && (
         <T color="#d9d9e1" size={15} style={{ lineHeight: 24 }}>
           {t.overview}
@@ -463,6 +495,7 @@ export function Details({
           on={() => plan(!scheduling)}
         />
       </View>
+      {scheduling && <Plan t={t} p={p} update={update} />}
       {upcoming && (
         <View style={wrap}>
           <T color={accent}>
@@ -521,7 +554,7 @@ export function Details({
               on={() =>
                 open(
                   "https://www.justwatch.com/" +
-                    ({ GB: "uk", JP: "jp", KR: "kr" }[p.country] || p.country.toLowerCase()) +
+                    (p.country === "GB" ? "uk" : p.country.toLowerCase()) +
                     "/search?q=" +
                     encodeURIComponent(t.name),
                 )
@@ -560,6 +593,7 @@ export function Details({
           ))}
         </Section>
       )}
+      <Related title={t} p={p} act={act} />
       <Button
         text={p.hidden.includes(id) ? "Restore recommendations" : "Not for me"}
         plain

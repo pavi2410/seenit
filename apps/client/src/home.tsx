@@ -48,8 +48,8 @@ export function Poster({
       {reason ? (
         <View style={{ ...row, gap: 5 }}>
           <Sparkles color={lime} size={12} />
-          <T color="#c6c9cf" size={12} numberOfLines={2} style={{ flex: 1 }}>
-            {reason}
+          <T color="#c6c9cf" size={12} numberOfLines={width < 145 ? 3 : 2} style={{ flex: 1 }}>
+            {reason.replace(/^More with /, "With ")}
           </T>
         </View>
       ) : (
@@ -194,7 +194,7 @@ export function Home({
                   </Pressable>
                   <Button
                     icon={Check}
-                    text={ep ? "Episode watched" : "Seen it"}
+                    text={ep && card >= 285 ? "Episode watched" : "Seen it"}
                     name={
                       ep
                         ? "Mark " + x.name + " " + label(x, index) + " watched"

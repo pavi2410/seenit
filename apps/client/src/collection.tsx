@@ -1,8 +1,11 @@
+import { useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import type { Actions } from "./actions";
+import { Poster } from "./home";
 import { View, Pressable } from "react-native";
 import { Check, ChevronRight } from "lucide-react-native";
-import { type Title, type Profile, complete, localDay } from "@seenit/core";
-import { catalog, dateLabel } from "./data";
-import { Art, row, T, dim, Section } from "./ui";
+import { type Title, type Profile, complete, localDay, related } from "@seenit/core";
+import { api, catalog, dateLabel, url } from "./data";
+import { Art, row, T, dim, Section, Rail } from "./ui";
 
 const collections = [
   {
@@ -23,14 +26,23 @@ export function Collection({
   accent: string;
   show: (t: Title) => void;
 }) {
+  const remote = useQuery({
+    queryKey: ["collection", title.collectionId],
+    enabled: !!url && !!title.collectionId,
+    queryFn: () => api<{ name: string; titles: Title[] }>("/collection/" + title.collectionId),
+  });
   const group = collections.find((g) => g.ids.includes(title.id));
-  if (!group) return null;
-  const memberTitles = group.ids
-    .map((id) => (id === title.id ? title : catalog.find((t) => t.id === id)))
-    .filter((t): t is Title => !!t);
+  const memberTitles =
+    remote.data?.titles ??
+    group?.ids
+      .map((id) => (id === title.id ? title : catalog.find((t) => t.id === id)))
+      .filter((t): t is Title => !!t);
+  if (!memberTitles?.length) return null;
   const count = memberTitles.filter((t) => complete(t, p)).length;
   return (
-    <Section title={group.name + " · " + count + " of " + memberTitles.length}>
+    <Section
+      title={(remote.data?.name ?? group?.name) + " · " + count + " of " + memberTitles.length}
+    >
       <T size={12} color={dim}>
         Release order
       </T>
@@ -62,5 +74,27 @@ export function Collection({
         </Pressable>
       ))}
     </Section>
+  );
+}
+
+export function Related({ title, p, act }: { title: Title; p: Profile; act: Actions }) {
+  const cache = useQueryClient();
+  const recent = cache.getQueryData<InfiniteData<{ titles: Title[] }>>(["cinemeta", ""]);
+  const remote = cache.getQueryData<{ titles: Title[] }>(["titles", p.country, ""]);
+  const candidates = new Map(
+    [...catalog, ...(remote?.titles ?? recent?.pages.flatMap((page) => page.titles) ?? [])].map(
+      (t) => [t.id, t],
+    ),
+  );
+  const matches = related(title, [...candidates.values()], p).filter(
+    (r) => !p.queue.includes(r.t.id),
+  );
+  if (!matches.length || (p.only && p.services.length && remote)) return null;
+  return (
+    <Rail title="More like this" step={154}>
+      {matches.map(({ t, reason }) => (
+        <Poster key={t.id} t={t} act={act} p={p} reason={reason} width={138} />
+      ))}
+    </Rail>
   );
 }

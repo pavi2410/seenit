@@ -62,6 +62,7 @@ const record = z.object({
   poster_path: z.string().nullish(),
   backdrop_path: z.string().nullish(),
   original_language: z.string().optional(),
+  belongs_to_collection: z.object({ id: z.number() }).nullish(),
   genres: name.array().optional(),
   runtime: z.number().nullish(),
   episode_run_time: z.number().array().optional(),
@@ -108,6 +109,7 @@ export function normalizeTitle(m: Entry, series: boolean): Title {
   return {
     id: (series ? "tv-" : "movie-") + m.id,
     name: m.title ?? m.name ?? "",
+    collectionId: m.belongs_to_collection?.id,
     year: Number(date.slice(0, 4)),
     date,
     series,
@@ -216,4 +218,15 @@ export async function catalog(country: string, q: string) {
     offers: Object.fromEntries(entries.map((x) => [x.title.id, x.offer])),
     services: [...new Set(entries.flatMap((x) => x.offer.included))],
   };
+}
+
+export async function collection(id: number) {
+  const group = await get(
+    "collection/" + id,
+    z.object({ name: z.string(), parts: record.array() }),
+  );
+  const titles = group.parts
+    .map((m) => normalizeTitle(m, false))
+    .sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
+  return { name: group.name, titles };
 }

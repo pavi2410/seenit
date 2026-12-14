@@ -7,6 +7,7 @@ export type Title = {
   date: string;
   lang: string;
   origin?: string;
+  collectionId?: number;
   genres: string[];
   cast: string[];
   director: string;
@@ -164,4 +165,38 @@ export function rank(items: Title[], p: Profile, now = Date.now()) {
       };
     })
     .sort((a, b) => b.score - a.score);
+}
+
+// Relate titles using catalogue credits, without generating recommendations per title.
+export function related(title: Title, items: Title[], profile: Profile) {
+  return items
+    .filter(
+      (t) =>
+        t.id !== title.id &&
+        !profile.hidden.includes(t.id) &&
+        !profile.progress[t.id] &&
+        !profile.liked.includes(t.id),
+    )
+    .map((t) => {
+      const actor = t.cast.find((a) => title.cast.includes(a));
+      const shared = t.genres.filter((g) => title.genres.includes(g));
+      const director = title.director && t.director === title.director;
+      const score =
+        (actor ? 5 : 0) +
+        (director ? 6 : 0) +
+        shared.length +
+        Number(!!t.lang && t.lang === title.lang) * 0.5;
+      return {
+        t,
+        score,
+        reason: director
+          ? "Directed by " + title.director
+          : actor
+            ? "With " + actor
+            : shared.slice(0, 2).join(" · "),
+      };
+    })
+    .filter((r) => r.score >= 2)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 8);
 }

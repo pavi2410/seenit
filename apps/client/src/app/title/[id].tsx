@@ -1,12 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { ScrollView, View, useWindowDimensions, ActivityIndicator } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft } from "lucide-react-native";
 import type { Title, Offer } from "@seenit/core";
 import { useActions, useHealth } from "../../actions";
 import { catalog, api, useLibrary } from "../../data";
-import { lookup } from "../../cinemeta";
+import { lookup, imdb } from "../../cinemeta";
 import { Details } from "../../details";
 import { T, ink, lime, Button } from "../../ui";
 
@@ -21,17 +21,27 @@ export default function TitleRoute() {
     extra.find((t) => t.id === id) ??
     cache.getQueryData<Title>(["preview", id]) ??
     catalog.find((t) => t.id === id);
-  const external = /^(movie|tv)-tt\d{5,12}$/.test(id);
+  const external = !!imdb(id);
   const title = useQuery({
     queryKey: ["title", id, connected, p.country],
     enabled: connected || external,
     queryFn: async ({ signal }): Promise<{ title: Title; offer?: Offer }> => {
-      if (connected) return api("/title/" + id + "?country=" + p.country, { signal });
+      if (connected) {
+        try {
+          return await api<{ title: Title; offer: Offer }>(
+            "/title/" + id + "?country=" + p.country,
+            { signal },
+          );
+        } catch (error) {
+          if (!external || signal.aborted) throw error;
+        }
+      }
       return { title: await lookup(id, signal) };
     },
   });
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const t = title.data?.title ?? initial;
+  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const gutter = Math.max(18, (width - 980) / 2);
   return (
@@ -80,7 +90,7 @@ export default function TitleRoute() {
         on={back}
         style={{
           position: "absolute",
-          top: 14,
+          top: 14 + insets.top,
           left: 16,
           borderRadius: 24,
           backgroundColor: "#07080cce",

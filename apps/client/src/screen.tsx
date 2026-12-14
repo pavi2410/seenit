@@ -38,7 +38,7 @@ import {
 import { Button, Art, Input, Section, T, Chips, lime, ink, dim, panel, row, wrap } from "./ui";
 import { Home, Poster } from "./home";
 import { useHealth, useActions } from "./actions";
-import { discover, lookup } from "./cinemeta";
+import { discover, lookup, imdb } from "./cinemeta";
 import { cancel, remind, snapshots } from "./device";
 const pages = ["Home", "Discover", "Queue", "Calendar", "Library"];
 const icons = [House, Compass, ListVideo, CalendarDays, LibraryBig];
@@ -134,17 +134,20 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   }, []);
   const health = useHealth();
   const connected = !!health.data?.catalog;
+  const byId = /^tt\d{5,12}$/i.test(q);
   const remote = useQuery({
     queryKey: ["titles", p.country, actor || q],
-    enabled: connected,
-    queryFn: () =>
-      api<Remote>("/catalog?country=" + p.country + "&q=" + encodeURIComponent(actor || q)),
+    enabled: connected && !byId,
+    queryFn: ({ signal }) =>
+      api<Remote>("/catalog?country=" + p.country + "&q=" + encodeURIComponent(actor || q), {
+        signal,
+      }),
   });
   const live = remote.data;
-  const term = q.length >= 2 ? q : "";
+  const term = q;
   const browse = useInfiniteQuery({
     queryKey: ["cinemeta", term],
-    enabled: (!connected || remote.isError) && (page === 0 || page === 1 || page === 3),
+    enabled: (!connected || byId || remote.isError) && (page === 0 || page === 1 || page === 3),
     queryFn: ({ pageParam, signal }) => discover(term, pageParam, signal),
     initialPageParam: 0,
     getNextPageParam: (last, _, offset) => (last.more ? offset + 50 : undefined),
@@ -186,10 +189,15 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   });
   const trackedData = trackedTitles.data ?? [];
   const missing = tracked.filter(
-    (id) => id.includes("-tt") && !extra.some((t) => t.id === id && !!t.overview),
+    (id) =>
+      !!imdb(id) &&
+      ((!extra.some((t) => t.id === id && !!t.overview) && !catalog.some((t) => t.id === id)) ||
+        // A saved series can gain episodes or whole seasons after it was first opened.
+        (id.startsWith("tv-") && (p.following.includes(id) || p.progress[id]))),
   );
   const recovered = useQuery({
-    queryKey: ["restored", missing],
+    queryKey: ["restored", missing, today],
+    staleTime: 3600000,
     enabled: !connected && !!missing.length,
     queryFn: async ({ signal }) => {
       const titles: Title[] = [];
@@ -202,12 +210,43 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
       return titles;
     },
   });
+  // Search returns short records. Resolve details only when filtering needs them.
+  const needDetails =
+    searching &&
+    !!term &&
+    term === query.trim() &&
+    !live &&
+    (genre || spoken || limit !== "Any length" || !["All", "Movies", "Series"].includes(category));
+  const [checked, checkMore] = useState(8);
+  useEffect(() => checkMore(8), [term]);
+  const hydrate = useQuery({
+    queryKey: ["filter-details", term, checked],
+    enabled: !!needDetails && !!results.length,
+    queryFn: async ({ signal }) => {
+      const titles: Title[] = [];
+      const pending = results.slice(0, checked).filter((t) => !t.overview);
+      for (let i = 0; i < pending.length && !signal.aborted; i += 4) {
+        const batch = await Promise.all(
+          pending.slice(i, i + 4).map((t) => lookup(t.id, signal).catch(() => null)),
+        );
+        for (const t of batch) if (t) titles.push(t);
+      }
+      return titles;
+    },
+  });
   const items = [
     ...new Map(
       [
         ...(live?.titles ?? results),
-        ...catalog.filter((t) => !live || tracked.includes(t.id)),
-        ...extra,
+        ...catalog.filter(
+          (t) => (!live || tracked.includes(t.id)) && !results.some((item) => item.id === t.id),
+        ),
+        ...extra.filter(
+          (t) =>
+            !live?.titles.some((item) => item.id === t.id) &&
+            !results.some((item) => item.id === t.id && item.overview),
+        ),
+        ...(hydrate.data ?? []),
         ...(recovered.data ?? []),
         ...trackedData.map((x) => x.title),
       ].map((t) => [t.id, t]),
@@ -313,7 +352,10 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
         (category === "Series" && t.series) ||
         (category === "Bollywood" && t.lang === "Hindi") ||
         (category === "Hollywood" && t.lang === "English") ||
-        (category === "Global" && !!t.lang && !["English", "Hindi"].includes(t.lang)) ||
+        (category === "Global" &&
+          (t.lang
+            ? !["English", "Hindi"].includes(t.lang)
+            : !!t.origin && !["India", "United States"].includes(t.origin))) ||
         (category === "Upcoming" && events.some((e) => e.t.id === t.id)) ||
         (category === "Recent" &&
           t.date <= today &&
@@ -355,7 +397,11 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
         ))}
         {ts.length > visible && <Button text="Show more" on={() => limitGrid(visible + 30)} />}
       </View>
-    ) : searching && (browse.isFetching || remote.isFetching || query.trim() !== q) ? null : (
+    ) : searching &&
+      (browse.isFetching ||
+        hydrate.isFetching ||
+        remote.isFetching ||
+        query.trim() !== q) ? null : (
       <T color={dim}>No titles here yet. Try another filter or explore Discover.</T>
     );
   }
@@ -508,7 +554,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                 </View>
               ) : (
                 <Input
-                  placeholder="Search titles, cast or directors"
+                  placeholder="Search titles, cast or IMDb ID"
                   value={query}
                   onChangeText={search}
                   autoFocus={focusSearch === "1"}
@@ -606,16 +652,25 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                   </View>
                 )}
               </View>
-              {searching && (query.trim() !== q || browse.isFetching || remote.isFetching) && (
-                <T color={dim}>Searching movies and series…</T>
-              )}
+              {searching &&
+                (query.trim() !== q ||
+                  browse.isFetching ||
+                  hydrate.isFetching ||
+                  remote.isFetching) && <T color={dim}>Searching movies and series…</T>}
               {(browse.isError || browse.data?.pages.some((page) => page.partial)) && (
                 <View style={wrap}>
                   <T color={dim}>Some online results are unavailable.</T>
                   <Button small text="Retry" on={() => void browse.refetch()} />
                 </View>
               )}
+              {!!needDetails &&
+                (spoken || category === "Bollywood" || category === "Hollywood") && (
+                  <T color={dim}>Only results with confirmed language information are shown.</T>
+                )}
               {grid(find)}
+              {!!needDetails && results.length > checked && (
+                <Button text="Check more matches" on={() => checkMore(checked + 8)} />
+              )}
               {browse.hasNextPage && find.length <= visible && !searching && (
                 <Button
                   text={browse.isFetchingNextPage ? "Loading…" : "Load more titles"}

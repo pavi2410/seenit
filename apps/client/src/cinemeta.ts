@@ -31,8 +31,11 @@ export type Meta = {
     firstAired?: string;
   }[];
 };
-export function imdb(t: Title) {
-  return t.id.split("-")[1]?.match(/^tt\d+$/)?.[0] || t.poster.match(/tt\d+/)?.[0];
+export function imdb(id: string) {
+  return (
+    id.split("-")[1]?.match(/^tt\d+$/)?.[0] ||
+    sample.find((t) => t.id === id)?.poster.match(/tt\d+/)?.[0]
+  );
 }
 export function normalize(m: Meta): Title {
   const known = legacy.get(m.id);
@@ -74,14 +77,31 @@ async function request(path: string, signal: AbortSignal) {
   if (!response.ok) throw Error("Catalogue request failed");
   return response.json();
 }
+// Reuse the same metadata across search filters, library refreshes and title routes.
+const details = new Map<string, { t: Title; expires: number }>();
 export async function lookup(id: string, signal: AbortSignal): Promise<Title> {
-  const [kind, key] = id.split("-");
-  if (!/^tt\d{5,12}$/.test(key)) throw Error("Invalid IMDb ID");
+  const cached = details.get(id);
+  if (cached && cached.expires > Date.now()) return cached.t;
+  const [kind] = id.split("-");
+  const key = imdb(id);
+  if (!key || !/^tt\d{5,12}$/.test(key)) throw Error("Invalid IMDb ID");
   const { meta } = await request("meta/" + (kind === "tv" ? "series/" : "movie/") + key, signal);
-  if (meta?.id !== key || !meta.name) throw Error("Title not found");
-  return normalize(meta);
+  if (meta?.id !== key || !meta.name || meta.type !== (kind === "tv" ? "series" : "movie"))
+    throw Error("Title not found");
+  const t = { ...normalize(meta), id };
+  if (details.size >= 120) details.delete(details.keys().next().value!);
+  details.set(id, { t, expires: Date.now() + 15 * 60 * 1000 });
+  return t;
 }
 export async function discover(query: string, offset: number, signal: AbortSignal) {
+  if (/^tt\d{5,12}$/i.test(query)) {
+    const key = query.toLowerCase();
+    const rows = await Promise.allSettled(
+      ["movie", "tv"].map((kind) => lookup(kind + "-" + key, signal)),
+    );
+    const titles = rows.flatMap((row) => (row.status === "fulfilled" ? [row.value] : []));
+    return { titles: titles.map((t) => legacy.get(key) ?? t), more: false, partial: false };
+  }
   const suffix = query ? "/search=" + encodeURIComponent(query) : offset ? "/skip=" + offset : "";
   const results = await Promise.allSettled(
     ["movie", "series"].map(async (kind) => {

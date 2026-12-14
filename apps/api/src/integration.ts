@@ -22,6 +22,7 @@ try {
   assert.equal((await app.request(path)).status, 401);
   const p = fresh();
   p.actors = ["Irrfan Khan"];
+  p.saved = ["movie-tt0367110", "tv-tt5875444"];
   const save = () =>
     app.request(path, { method: "PUT", headers, body: JSON.stringify({ p, revision: 0 }) });
   assert.equal((await save()).status, 200);
