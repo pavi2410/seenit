@@ -177,7 +177,7 @@ export function Home({
                 weight="heavy"
                 size={small ? (width < 390 ? 29 : 34) : Math.min(59, width * 0.05)}
                 numberOfLines={2}
-                style={{ letterSpacing: -1.9, maxWidth: width * 0.82, lineHeight: small ? 40 : 66 }}
+                style={{ maxWidth: width * 0.82, lineHeight: small ? 40 : 66 }}
               >
                 {t.name}
               </T>

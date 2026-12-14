@@ -21,21 +21,27 @@ export const lime = "#d4fb57",
   panel = "#1c1e25";
 export const row: ViewStyle = { flexDirection: "row", alignItems: "center", gap: 10 };
 export const wrap: ViewStyle = { ...row, flexWrap: "wrap", gap: 8 };
-const faces = { medium: "AlloMedium", bold: "AlloBold", heavy: "AlloExtraBold" } as const;
+const weights = { medium: 500, bold: 700, heavy: 800 } as const;
+function typography(weight: keyof typeof weights, size: number) {
+  // Allo's Friendly cut is ROND 50. Its optical-size axis covers 9–32.
+  const optical = Math.min(32, Math.max(9, size));
+  return {
+    fontFamily: "AlloVariable",
+    fontSize: size,
+    fontVariationSettings: `'wght' ${weights[weight]}, 'ROND' 50, 'opsz' ${optical}`,
+  };
+}
 export function T({
   size = 14,
   color = "#f8f8fa",
   weight = "medium",
   style,
   ...props
-}: TextProps & { size?: number; color?: string; weight?: keyof typeof faces }) {
+}: TextProps & { size?: number; color?: string; weight?: keyof typeof weights }) {
   return (
     <Text
       {...props}
-      style={[
-        { fontFamily: faces[weight], color, fontSize: size, lineHeight: Math.ceil(size * 1.38) },
-        style,
-      ]}
+      style={[{ ...typography(weight, size), color, lineHeight: Math.ceil(size * 1.38) }, style]}
     />
   );
 }
@@ -115,7 +121,7 @@ export function Section({
   return (
     <View style={{ gap: 16 }}>
       <View style={row}>
-        <T weight="heavy" size={21} style={{ flex: 1, letterSpacing: -0.6 }}>
+        <T weight="heavy" size={21} style={{ flex: 1 }}>
           {title}
         </T>
         {more && (
@@ -149,7 +155,7 @@ export function Rail({
   return (
     <View style={{ gap: 14 }}>
       <View style={{ ...row, gap: 6 }}>
-        <T weight="heavy" size={21} style={{ flex: 1, letterSpacing: -0.65 }}>
+        <T weight="heavy" size={21} style={{ flex: 1 }}>
           {title}
         </T>
         {max > w + 2 && (
@@ -195,9 +201,8 @@ export function Input(props: TextInputProps) {
         {
           borderRadius: 12,
           backgroundColor: panel,
-          fontSize: 16,
+          ...typography("medium", 16),
           color: "white",
-          fontFamily: faces.medium,
           padding: 13,
           minHeight: 48,
         },

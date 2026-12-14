@@ -450,7 +450,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
           <View style={{ backgroundColor: lime, borderRadius: 10, padding: 6 }}>
             <Clapperboard size={22} color={ink} strokeWidth={2.5} />
           </View>
-          <T weight="heavy" size={24} style={{ letterSpacing: -1 }}>
+          <T weight="heavy" size={24}>
             SeenIt
           </T>
         </Pressable>
