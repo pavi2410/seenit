@@ -3,11 +3,11 @@ import { artworkFrame, visibleFrame } from "../src/artwork-frame";
 
 const screen = { width: 390, height: 844 };
 const card = { x: 190, y: 440, width: 160, height: 240 };
-const hero = { x: 0, y: 47, width: 390, height: 318 };
+const hero = { x: 0, y: 0, width: 390, height: 365 };
 
-test("artwork joins the tapped card and safe-area header in both directions", () => {
+test("artwork joins the tapped card and edge-to-edge header in both directions", () => {
   const poster = { left: 190, top: 440, width: 160, height: 240, borderRadius: 13 };
-  const header = { left: 0, top: 47, width: 390, height: 318, borderRadius: 0 };
+  const header = { left: 0, top: 0, width: 390, height: 365, borderRadius: 0 };
   for (const back of [true, false]) {
     expect(artworkFrame(card, hero, 13, 0, back)).toEqual(back ? header : poster);
     expect(artworkFrame(card, hero, 13, 1, back)).toEqual(back ? poster : header);

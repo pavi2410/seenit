@@ -1,4 +1,5 @@
 import { View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Block, Loading, Paragraph } from "./loading";
 import { ink, row } from "./ui";
@@ -72,6 +73,7 @@ export function LoadingEpisodes({
 
 export function LoadingTitle({ gutter, series }: { gutter: number; series: boolean }) {
   const { width, height } = useWindowDimensions();
+  const { top } = useSafeAreaInsets();
   const wide = width >= 840;
   return (
     <>
@@ -79,7 +81,7 @@ export function LoadingTitle({ gutter, series }: { gutter: number; series: boole
         <LinearGradient
           colors={["#222531", "#171923", ink]}
           style={{
-            height: bannerHeight(width, height),
+            height: bannerHeight(width, height) + top,
             justifyContent: "flex-end",
             marginHorizontal: -gutter,
             paddingHorizontal: gutter,

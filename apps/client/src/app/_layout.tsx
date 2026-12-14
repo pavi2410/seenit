@@ -38,6 +38,7 @@ export default function Layout() {
             contentStyle: { backgroundColor: "#0c0d11" },
           }}
         >
+          <Stack.Screen name="(tabs)" />
           <Stack.Screen name="actor/[name]" options={{ animation: "none" }} />
           <Stack.Screen name="title/[id]" options={{ animation: "none" }} />
         </Stack>

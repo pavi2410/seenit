@@ -1,13 +1,7 @@
 import { useState } from "react";
-import {
-  Pressable,
-  View,
-  ScrollView,
-  ActivityIndicator,
-  useWindowDimensions,
-  StyleSheet,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Pressable, View, ActivityIndicator, useWindowDimensions, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { EdgeScrollView } from "../../edge-scroll";
 import { useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -37,8 +31,9 @@ export default function ActorRoute() {
   const [limit, more] = useState(24);
   const [expanded, expand] = useState(false);
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const small = width < 720;
-  const gutter = Math.max(small ? 18 : 34, (width - 1080) / 2);
+  const gutter = Math.max(insets.left, insets.right, small ? 18 : 34, (width - 1080) / 2);
   const content = width - gutter * 2;
   const gap = small ? 12 : 18;
   const cols = Math.max(2, Math.floor((content + gap) / (small ? 124 : 170)));
@@ -155,18 +150,17 @@ export default function ActorRoute() {
     </View>
   );
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: ink }}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: ink }}>
+      <EdgeScrollView
         onScroll={(e) => {
           art.scrollY.current = e.nativeEvent.contentOffset.y;
         }}
         scrollEventThrottle={32}
-        contentContainerStyle={{ paddingBottom: 64 }}
       >
         <View
           style={{
             paddingHorizontal: gutter,
-            paddingTop: 14,
+            paddingTop: 14 + insets.top,
             paddingBottom: 30,
             gap: small ? 18 : 24,
           }}
@@ -332,7 +326,7 @@ export default function ActorRoute() {
             </Pressable>
           )}
         </View>
-      </ScrollView>
+      </EdgeScrollView>
       {credits && (
         <PhotoCredits
           tmdb={!!professional}
@@ -341,6 +335,6 @@ export default function ActorRoute() {
         />
       )}
       {act.toast}
-    </SafeAreaView>
+    </View>
   );
 }

@@ -1,8 +1,9 @@
 import { useArtworkTarget } from "../../artwork-motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { ScrollView, View, useWindowDimensions } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { EdgeScrollView } from "../../edge-scroll";
 import { ArrowLeft } from "lucide-react-native";
 import type { Title, Offer } from "@seenit/core";
 import { useActions, useHealth } from "../../actions";
@@ -47,10 +48,12 @@ export default function TitleRoute() {
   const artwork = useArtworkTarget(id, t?.image || t?.poster || "");
 
   const { width } = useWindowDimensions();
-  const gutter = Math.max(width >= 720 ? 32 : 18, (width - 980) / 2);
+  const insets = useSafeAreaInsets();
+  const gutter = Math.max(insets.left, insets.right, width >= 720 ? 32 : 18, (width - 980) / 2);
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: ink }}>
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: ink }}>
+      <EdgeScrollView
+        clearArtwork
         key={id}
         onScroll={(e) => {
           artwork.scrollY.current = e.nativeEvent.contentOffset.y;
@@ -58,7 +61,6 @@ export default function TitleRoute() {
         scrollEventThrottle={32}
         contentContainerStyle={{
           paddingHorizontal: gutter,
-          paddingBottom: 56,
           gap: width >= 840 ? 36 : 28,
         }}
       >
@@ -84,7 +86,7 @@ export default function TitleRoute() {
               on={back}
               style={{
                 position: "absolute",
-                top: 14,
+                top: 14 + insets.top,
                 left: gutter,
                 borderRadius: 24,
                 backgroundColor: "#090a0fbc",
@@ -92,12 +94,12 @@ export default function TitleRoute() {
             />
           </>
         ) : (
-          <View style={{ paddingTop: 120, gap: 20, alignItems: "center" }}>
+          <View style={{ paddingTop: 120 + insets.top, gap: 20, alignItems: "center" }}>
             <Button
               icon={ArrowLeft}
               name="Back"
               on={back}
-              style={{ position: "absolute", top: 14, left: 0, borderRadius: 24 }}
+              style={{ position: "absolute", top: 14 + insets.top, left: 0, borderRadius: 24 }}
             />
             <T variant="heading" size={23}>
               Couldn’t load this title
@@ -109,8 +111,8 @@ export default function TitleRoute() {
         {t && title.isError && (
           <Button text="Details unavailable · Retry" on={() => void title.refetch()} />
         )}
-      </ScrollView>
+      </EdgeScrollView>
       {act.toast}
-    </SafeAreaView>
+    </View>
   );
 }

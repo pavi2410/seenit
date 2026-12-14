@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAccent } from "./theme";
 import { bannerHeight, LoadingCast, LoadingEpisodes } from "./title-loading";
 import { Block, Loading, Paragraph } from "./loading";
@@ -119,6 +120,7 @@ export function Details({
 }) {
   const { p, set } = useLibrary();
   const { width, height } = useWindowDimensions();
+  const { top } = useSafeAreaInsets();
   const id = initial.id;
   const rec = p.progress[id];
   const [selected, pick] = useState<number>();
@@ -258,7 +260,7 @@ export function Details({
         <View
           onLayout={onArtworkLayout}
           style={{
-            minHeight: bannerHeight(width, height),
+            minHeight: bannerHeight(width, height) + top,
             justifyContent: "flex-end",
             backgroundColor: accent + "15",
             overflow: "hidden",
@@ -285,7 +287,7 @@ export function Details({
               ...row,
               justifyContent: "space-between",
               position: "absolute",
-              top: 14,
+              top: top + 14,
               left: gutter,
               right: gutter,
               zIndex: 2,
@@ -294,7 +296,7 @@ export function Details({
             <Button name="Back" icon={ArrowLeft} on={close} style={headerButton} />
             <Button icon={Play} text="Trailer" on={() => act.trailer(t)} style={headerButton} />
           </View>
-          <View style={{ paddingHorizontal: gutter, paddingTop: 132, gap: wide ? 6 : 4 }}>
+          <View style={{ paddingHorizontal: gutter, paddingTop: top + 132, gap: wide ? 6 : 4 }}>
             <T
               color={accent}
               weight="heavy"

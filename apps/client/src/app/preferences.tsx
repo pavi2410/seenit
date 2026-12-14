@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Platform, Pressable, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { EdgeScrollView } from "../edge-scroll";
 import { Host, Switch } from "@expo/ui";
 import { router } from "expo-router";
 import {
@@ -236,7 +237,8 @@ export default function Preferences() {
   const [confirm, ask] = useState(false);
   const { width } = useWindowDimensions();
   const compact = width < 620;
-  const content = Math.min(740, width - (compact ? 32 : 72));
+  const insets = useSafeAreaInsets();
+  const content = Math.min(740, width - 2 * Math.max(compact ? 16 : 36, insets.left, insets.right));
   const catalog = useCatalog(p.country, "", connected && open === subscriptions);
   const platforms = [...new Set([...services, ...(catalog.data?.services ?? []), ...p.services])];
 
@@ -258,130 +260,134 @@ export default function Preferences() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: ink }}>
-      <View
-        style={{ ...row, gap: 16, width: content, alignSelf: "center", height: compact ? 76 : 96 }}
-      >
-        <Button name="Back" icon={ArrowLeft} on={back} style={{ borderRadius: 24 }} />
-        <T variant="title" accessibilityRole="header" size={compact ? 26 : 32} style={{ flex: 1 }}>
-          Preferences
-        </T>
-        {!compact && (
-          <T size={13} color={dim}>
-            Changes save automatically
+    <EdgeScrollView
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ alignItems: "center" }}
+      headerHeight={compact ? 76 : 96}
+      header={
+        <View style={{ ...row, gap: 16, width: content, alignSelf: "center" }}>
+          <Button name="Back" icon={ArrowLeft} on={back} style={{ borderRadius: 24 }} />
+          <T
+            variant="title"
+            accessibilityRole="header"
+            size={compact ? 26 : 32}
+            style={{ flex: 1 }}
+          >
+            Preferences
           </T>
-        )}
-      </View>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ alignItems: "center", paddingBottom: 56 }}
-      >
-        <View style={{ width: content, gap: compact ? 24 : 30, paddingTop: 8 }}>
-          <Group title="Streaming">
-            {choice({
-              title: "Watching from",
-              icon: Globe2,
-              first: true,
-              values: Object.values(countries),
-              selected: [countries[p.country] ?? p.country],
-              onSelect: (value) =>
-                set({ country: Object.keys(countries).find((code) => countries[code] === value)! }),
-            })}
-            {choice({
-              title: subscriptions,
-              icon: TvMinimal,
-              values: platforms,
-              multiple: true,
-              selected: p.services,
-              empty: "None selected",
-              onSelect: (value) => set({ services: toggle(p.services, value) }),
-              children: connected ? (
-                <View
-                  style={{ ...row, borderTopWidth: 1, borderColor: divider, paddingHorizontal: 6 }}
-                >
-                  <Toggle
-                    title="My services only"
-                    value={p.only}
-                    onChange={(only) => set({ only })}
-                  />
-                </View>
-              ) : (
-                !health.isLoading && (
-                  <T color={dim} size={13} style={{ paddingHorizontal: 6 }}>
-                    Subscription filters need a connected streaming catalogue.
-                  </T>
-                )
-              ),
-            })}
-          </Group>
-          <Group title="Recommendations">
-            {choice({
-              title: "Format",
-              icon: Clapperboard,
-              first: true,
-              values: ["Movies", "Series", "Both"],
-              selected: [p.format],
-              onSelect: (format) => set({ format }),
-            })}
-            {choice({
-              title: "Genres",
-              icon: Shapes,
-              values: genres,
-              selected: p.genres,
-              empty: "All genres",
-              multiple: true,
-              onSelect: (value) => set({ genres: toggle(p.genres, value) }),
-            })}
-            {choice({
-              title: "Languages",
-              icon: Languages,
-              values: languages,
-              selected: p.languages,
-              empty: "All languages",
-              multiple: true,
-              onSelect: (value) => set({ languages: toggle(p.languages, value) }),
-            })}
-          </Group>
-          <Group title="App">
-            <View style={{ ...row, gap: 14, paddingHorizontal: 18 }}>
-              <Palette color={dim} size={20} />
-              <Toggle
-                title="Title themes"
-                value={p.immersive}
-                onChange={(immersive) => set({ immersive })}
-              />
-            </View>
-            <Install />
-          </Group>
-          {!!url && <Account />}
-          {p.sample && (
-            <View style={{ gap: 12 }}>
-              <View style={{ ...row, justifyContent: "space-between" }}>
-                <T weight="bold" color={dim}>
-                  Demo profile
-                </T>
-                {!confirm && <Button small text="Start fresh" on={() => ask(true)} />}
-              </View>
-              {confirm && (
-                <>
-                  <T>
-                    This clears your library, watch history, favourite actors and plans on this
-                    device. Your preferences stay saved.
-                  </T>
-                  <View style={wrap}>
-                    <Button text="Cancel" on={() => ask(false)} />
-                    <Button
-                      text="Clear library and plans"
-                      style={{ backgroundColor: "#75313c" }}
-                      on={resetDemo}
-                    />
-                  </View>
-                </>
-              )}
-            </View>
+          {!compact && (
+            <T size={13} color={dim}>
+              Changes save automatically
+            </T>
           )}
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      }
+    >
+      <View style={{ width: content, gap: compact ? 24 : 30, paddingTop: 8 }}>
+        <Group title="Streaming">
+          {choice({
+            title: "Watching from",
+            icon: Globe2,
+            first: true,
+            values: Object.values(countries),
+            selected: [countries[p.country] ?? p.country],
+            onSelect: (value) =>
+              set({ country: Object.keys(countries).find((code) => countries[code] === value)! }),
+          })}
+          {choice({
+            title: subscriptions,
+            icon: TvMinimal,
+            values: platforms,
+            multiple: true,
+            selected: p.services,
+            empty: "None selected",
+            onSelect: (value) => set({ services: toggle(p.services, value) }),
+            children: connected ? (
+              <View
+                style={{ ...row, borderTopWidth: 1, borderColor: divider, paddingHorizontal: 6 }}
+              >
+                <Toggle
+                  title="My services only"
+                  value={p.only}
+                  onChange={(only) => set({ only })}
+                />
+              </View>
+            ) : (
+              !health.isLoading && (
+                <T color={dim} size={13} style={{ paddingHorizontal: 6 }}>
+                  Subscription filters need a connected streaming catalogue.
+                </T>
+              )
+            ),
+          })}
+        </Group>
+        <Group title="Recommendations">
+          {choice({
+            title: "Format",
+            icon: Clapperboard,
+            first: true,
+            values: ["Movies", "Series", "Both"],
+            selected: [p.format],
+            onSelect: (format) => set({ format }),
+          })}
+          {choice({
+            title: "Genres",
+            icon: Shapes,
+            values: genres,
+            selected: p.genres,
+            empty: "All genres",
+            multiple: true,
+            onSelect: (value) => set({ genres: toggle(p.genres, value) }),
+          })}
+          {choice({
+            title: "Languages",
+            icon: Languages,
+            values: languages,
+            selected: p.languages,
+            empty: "All languages",
+            multiple: true,
+            onSelect: (value) => set({ languages: toggle(p.languages, value) }),
+          })}
+        </Group>
+        <Group title="App">
+          <View style={{ ...row, gap: 14, paddingHorizontal: 18 }}>
+            <Palette color={dim} size={20} />
+            <Toggle
+              title="Title themes"
+              value={p.immersive}
+              onChange={(immersive) => set({ immersive })}
+            />
+          </View>
+          <Install />
+        </Group>
+        {!!url && <Account />}
+        {p.sample && (
+          <View style={{ gap: 12 }}>
+            <View style={{ ...row, justifyContent: "space-between" }}>
+              <T weight="bold" color={dim}>
+                Demo profile
+              </T>
+              {!confirm && <Button small text="Start fresh" on={() => ask(true)} />}
+            </View>
+            {confirm && (
+              <>
+                <T>
+                  This clears your library, watch history, favourite actors and plans on this
+                  device. Your preferences stay saved.
+                </T>
+                <View style={wrap}>
+                  <Button text="Cancel" on={() => ask(false)} />
+                  <Button
+                    text="Clear library and plans"
+                    style={{ backgroundColor: "#75313c" }}
+                    on={resetDemo}
+                  />
+                </View>
+              </>
+            )}
+          </View>
+        )}
+      </View>
+    </EdgeScrollView>
   );
 }

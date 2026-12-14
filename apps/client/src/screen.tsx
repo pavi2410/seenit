@@ -1,16 +1,19 @@
 import { ArtworkLink } from "./artwork-motion";
 import { Inbox } from "./account";
-import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   View,
   Pressable,
   Modal,
   ScrollView,
+  type TextInput,
   useWindowDimensions,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { EdgeScrollView } from "./edge-scroll";
 import {
   House,
   Compass,
@@ -60,6 +63,7 @@ const categories = [
   "Recent",
   "Upcoming",
 ];
+const nativeTabs = Platform.OS === "ios";
 const paths = ["/", "/discover", "/queue", "/calendar", "/library"] as const;
 export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   const { person, search: focusSearch } = useLocalSearchParams<{
@@ -69,7 +73,9 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   const actor = typeof person === "string" ? person : "";
   const { width } = useWindowDimensions(),
     small = width < 800;
-  const w = Math.min(1380, width - (small ? 32 : Math.round(width * 0.096)));
+  const insets = useSafeAreaInsets();
+  const gutter = Math.max(small ? 16 : Math.round(width * 0.096) / 2, insets.left, insets.right);
+  const w = Math.min(1380, width - gutter * 2);
   const cols = small ? Math.max(2, Math.floor(w / 142)) : Math.max(4, Math.floor(w / 180));
   const [remindersOpen, showReminders] = useState(false),
     [category, filter] = useState("All"),
@@ -87,6 +93,19 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   };
   const { p, set, extra } = useLibrary();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const searchField = useRef<React.ComponentRef<typeof TextInput>>(null);
+  // A native tab can already be mounted when the header requests focus.
+  useFocusEffect(
+    useCallback(() => {
+      if (page !== 1 || actor || focusSearch !== "1") return;
+      const frame = requestAnimationFrame(() => {
+        scroll.current?.scrollTo({ y: 0, animated: false });
+        searchField.current?.focus();
+        router.setParams({ search: undefined });
+      });
+      return () => cancelAnimationFrame(frame);
+    }, [page, actor, focusSearch]),
+  );
   const [q, commit] = useState("");
   const [expanded, expand] = useState(false);
   const [limit, limitTo] = useState("Any length");
@@ -260,30 +279,32 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
     select("");
     scroll.current?.scrollTo({ y: 0, animated: false });
   }
-  const tabs = pages.map((name, i) => {
-    const Icon = icons[i];
-    const color = page === i ? lime : dim;
-    return (
-      <Pressable
-        key={name}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: i === page }}
-        onPress={() => navigate(i)}
-        style={{
-          ...row,
-          flexDirection: small ? "column" : "row",
-          gap: small ? 3 : 7,
-          paddingVertical: 10,
-          paddingHorizontal: small ? 2 : width < 1020 ? 3 : 12,
-        }}
-      >
-        <Icon size={small ? 21 : 18} color={color} />
-        <T color={color} size={small ? 11 : 14} weight="bold">
-          {name}
-        </T>
-      </Pressable>
-    );
-  });
+  const tabs =
+    !nativeTabs &&
+    pages.map((name, i) => {
+      const Icon = icons[i];
+      const color = page === i ? lime : dim;
+      return (
+        <Pressable
+          key={name}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: i === page }}
+          onPress={() => navigate(i)}
+          style={{
+            ...row,
+            flexDirection: small ? "column" : "row",
+            gap: small ? 3 : 7,
+            paddingVertical: 10,
+            paddingHorizontal: small ? 2 : width < 1020 ? 3 : 12,
+          }}
+        >
+          <Icon size={small ? 21 : 18} color={color} />
+          <T color={color} size={small ? 11 : 14} weight="bold">
+            {name}
+          </T>
+        </Pressable>
+      );
+    });
   const events = items
     .flatMap((t) => [
       ...(t.date > today ? [{ t, date: t.date, name: "Premiere" }] : []),
@@ -417,44 +438,67 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
     set({ queue: list });
   }
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: ink }}>
-      <View
-        style={{
-          ...row,
-          alignSelf: "center",
-          width: w,
-          justifyContent: "space-between",
-          height: small ? 66 : 84,
-        }}
-      >
-        <Pressable onPress={() => navigate(0)} style={{ ...row, gap: 8 }}>
-          <View style={{ backgroundColor: lime, borderRadius: 10, padding: 6 }}>
-            <Clapperboard size={22} color={ink} strokeWidth={2.5} />
-          </View>
-          <T weight="heavy" size={24}>
-            SeenIt
-          </T>
-        </Pressable>
-        {!small && <View style={{ ...row, gap: width > 1100 ? 16 : 6 }}>{tabs}</View>}
-        <View style={{ ...row, gap: small ? 2 : 6 }}>
-          <Button
-            icon={Search}
-            plain
-            name="Search"
-            on={() => {
-              router.push({ pathname: "/discover", params: { search: "1" } });
+    <View style={{ flex: 1 }}>
+      <EdgeScrollView
+        ref={scroll}
+        contentContainerStyle={{ alignItems: "center" }}
+        nativeTabs={nativeTabs}
+        headerHeight={small ? 66 : 84}
+        header={
+          <View
+            style={{
+              ...row,
+              alignSelf: "center",
+              width: w,
+              justifyContent: "space-between",
             }}
-          />
-          <Button plain name="Reminders" icon={Bell} on={() => showReminders(true)} />
-          <Button
-            plain
-            name="Preferences"
-            icon={Settings2}
-            on={() => router.push("/preferences")}
-          />
-        </View>
-      </View>
-      <ScrollView ref={scroll} contentContainerStyle={{ alignItems: "center", paddingBottom: 55 }}>
+          >
+            <Pressable onPress={() => navigate(0)} style={{ ...row, gap: 8 }}>
+              <View style={{ backgroundColor: lime, borderRadius: 10, padding: 6 }}>
+                <Clapperboard size={22} color={ink} strokeWidth={2.5} />
+              </View>
+              <T weight="heavy" size={24}>
+                SeenIt
+              </T>
+            </Pressable>
+            {!nativeTabs && !small && (
+              <View style={{ ...row, gap: width > 1100 ? 16 : 6 }}>{tabs}</View>
+            )}
+            <View style={{ ...row, gap: small ? 2 : 6 }}>
+              <Button
+                icon={Search}
+                plain
+                name="Search"
+                on={() => {
+                  router.navigate({ pathname: "/discover", params: { search: "1" } });
+                }}
+              />
+              <Button plain name="Reminders" icon={Bell} on={() => showReminders(true)} />
+              <Button
+                plain
+                name="Preferences"
+                icon={Settings2}
+                on={() => router.push("/preferences")}
+              />
+            </View>
+          </View>
+        }
+        footer={
+          !nativeTabs &&
+          small && (
+            <View
+              style={{
+                ...row,
+                borderTopWidth: 1,
+                borderColor: "#ffffff12",
+                justifyContent: "space-around",
+              }}
+            >
+              {tabs}
+            </View>
+          )
+        }
+      >
         <View style={{ width: w, gap: small ? 22 : 30, paddingTop: page ? 16 : 0 }}>
           {page > 0 && (
             <T variant="heading" size={32}>
@@ -494,7 +538,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                   placeholder="Search titles, cast or IMDb ID"
                   value={query}
                   onChangeText={search}
-                  autoFocus={focusSearch === "1"}
+                  ref={searchField}
                 />
               )}
               <View style={{ gap: 13 }}>
@@ -748,14 +792,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
             </T>
           )}
         </View>
-      </ScrollView>
-      {small && (
-        <View
-          style={{ ...row, borderTopWidth: 1, borderColor: panel, justifyContent: "space-around" }}
-        >
-          {tabs}
-        </View>
-      )}
+      </EdgeScrollView>
       {toast}
       <Modal visible={remindersOpen} transparent animationType="fade" onRequestClose={close}>
         <View
@@ -810,6 +847,6 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }

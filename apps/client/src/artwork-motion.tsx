@@ -17,7 +17,6 @@ import {
   type LayoutChangeEvent,
 } from "react-native";
 import { useNavigation } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
 import Animated, {
   Easing,
@@ -186,7 +185,6 @@ export function useArtworkTarget(id: string, uri: string, radius = 0) {
   const target = useRef<Element>(null);
   const controller = useContext(MotionContext);
   const navigation = useNavigation();
-  const insets = useSafeAreaInsets();
   const card = useRef<Card | null>(null);
   const hero = useRef<Frame | null>(null);
   const scrollY = useRef(0);
@@ -199,7 +197,7 @@ export function useArtworkTarget(id: string, uri: string, radius = 0) {
     const rect = target.current?.getBoundingClientRect();
     const frame = rect
       ? { x: rect.x, y: rect.y + scrollY.current, width: rect.width, height: rect.height }
-      : { x: x + insets.left, y: y + insets.top, width, height };
+      : { x, y, width, height };
     hero.current = frame;
     const source = card.current;
     if (source && controller?.active.current === source) {

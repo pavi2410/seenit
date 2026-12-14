@@ -8,7 +8,6 @@ import {
   Linking,
   type TextProps,
   type ViewStyle,
-  type TextInputProps,
 } from "react-native";
 import { Image } from "expo-image";
 import type { ReactNode } from "react";
@@ -213,7 +212,7 @@ export function Rail({
     </View>
   );
 }
-export function Input(props: TextInputProps) {
+export function Input(props: React.ComponentPropsWithRef<typeof TextInput>) {
   return (
     <TextInput
       placeholderTextColor="#9698a5"

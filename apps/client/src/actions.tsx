@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -24,6 +25,7 @@ export function useCatalog(country: string, query: string, enabled: boolean) {
   });
 }
 export function useActions() {
+  const { bottom } = useSafeAreaInsets();
   const { p, set } = useLibrary();
   const cache = useQueryClient();
   const [message, announce] = useState<{ text: string; undo?: () => void }>();
@@ -102,7 +104,7 @@ export function useActions() {
         ...row,
         alignSelf: "center",
         position: "absolute",
-        bottom: 84,
+        bottom: bottom + 84,
         maxWidth: "94%",
         borderWidth: 1,
         borderColor: "#ffffff24",
