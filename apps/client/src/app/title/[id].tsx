@@ -1,3 +1,4 @@
+import { useTitleArtwork } from "../../artwork-motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { ScrollView, View, useWindowDimensions, ActivityIndicator } from "react-native";
@@ -41,6 +42,7 @@ export default function TitleRoute() {
   });
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const t = title.data?.title ?? initial;
+  const artwork = useTitleArtwork(id, t?.image || t?.poster || "");
 
   const { width } = useWindowDimensions();
   const gutter = Math.max(18, (width - 980) / 2);
@@ -48,12 +50,17 @@ export default function TitleRoute() {
     <SafeAreaView style={{ flex: 1, backgroundColor: ink }}>
       <ScrollView
         key={id}
+        onScroll={(e) => {
+          artwork.scrollY.current = e.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={32}
         contentContainerStyle={{ paddingHorizontal: gutter, paddingBottom: 60, gap: 22 }}
       >
         {t ? (
           <Details
             key={id}
             initial={t}
+            onArtworkLayout={artwork.layout}
             connected={connected}
             planImmediately={plan === "1"}
             act={act}

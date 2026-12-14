@@ -1,3 +1,4 @@
+import { ArtworkLink } from "./artwork-motion";
 import { View, Pressable, useWindowDimensions, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Check, Plus, Bookmark, Sparkles, CalendarDays, ChevronRight } from "lucide-react-native";
@@ -24,29 +25,35 @@ export function Poster({
   const queued = p.queue.includes(t.id);
   return (
     <View style={{ width, gap: 6 }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t.name}
-        onPress={() => act.show(t)}
-        style={({ hovered }: { pressed: boolean; hovered?: boolean }) => ({
-          opacity: hovered ? 0.82 : 1,
-          gap: 9,
-        })}
-      >
-        <View
-          style={{
-            aspectRatio: 2 / 3,
-            borderRadius: 13,
-            overflow: "hidden",
-            backgroundColor: "#202129",
-          }}
-        >
-          <Art uri={t.poster} />
-        </View>
-        <T variant="title" numberOfLines={1}>
-          {t.name}
-        </T>
-      </Pressable>
+      <ArtworkLink title={t} radius={13} onPress={() => act.show(t)}>
+        {(node, press) => (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.name}
+            onPress={press}
+            style={({ hovered }: { pressed: boolean; hovered?: boolean }) => ({
+              opacity: hovered ? 0.82 : 1,
+              gap: 9,
+            })}
+          >
+            <View
+              ref={node}
+              collapsable={false}
+              style={{
+                aspectRatio: 2 / 3,
+                borderRadius: 13,
+                overflow: "hidden",
+                backgroundColor: "#202129",
+              }}
+            >
+              <Art uri={t.poster} />
+            </View>
+            <T variant="title" numberOfLines={1}>
+              {t.name}
+            </T>
+          </Pressable>
+        )}
+      </ArtworkLink>
       {reason ? (
         <View style={{ ...row, gap: 5 }}>
           <Sparkles color={lime} size={12} />
@@ -130,86 +137,97 @@ export function Home({
             const season = ep ? x.episodes.filter((e) => e.s === ep.s) : [];
             const pct = ep ? (ep.e - 1) / season.length : 0;
             return (
-              <View
+              <ArtworkLink
                 key={x.id}
-                style={{
-                  width: card,
-                  minHeight: Math.max(183, card * 0.59),
-                  borderRadius: 20,
-                  overflow: "hidden",
-                  backgroundColor: "#22242d",
-                  justifyContent: "flex-end",
-                }}
+                title={x}
+                radius={20}
+                uri={x.image || x.poster}
+                onPress={() => act.show(x)}
               >
-                <Art uri={x.image || x.poster} />
-                <LinearGradient
-                  pointerEvents="none"
-                  colors={["#05050933", "transparent", "#050609b0", "#050609f7"]}
-                  locations={[0, 0.22, 0.62, 1]}
-                  style={StyleSheet.absoluteFill}
-                />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={"Continue " + x.name}
-                  onPress={() => act.show(x)}
-                  style={{
-                    flex: 1,
-                    justifyContent: "flex-end",
-                    paddingHorizontal: 17,
-                    paddingTop: 50,
-                    paddingBottom: 9,
-                  }}
-                >
-                  <T variant="title" size={23} numberOfLines={2} style={{ lineHeight: 28 }}>
-                    {x.name}
-                  </T>
-                </Pressable>
-                <View
-                  style={{
-                    ...row,
-                    paddingHorizontal: 16,
-                    paddingBottom: 16,
-                    justifyContent: "space-between",
-                  }}
-                >
-                  <Pressable onPress={() => act.show(x)} style={{ flex: 1, gap: 5 }}>
-                    <T color="#e2e3e7" weight="bold" size={13}>
-                      {x.series ? label(x, index) : "Movie in progress"}
-                    </T>
-                    {ep && (
-                      <View
-                        style={{
-                          height: 4,
-                          borderRadius: 3,
-                          overflow: "hidden",
-                          backgroundColor: "#ffffff4d",
-                          maxWidth: 104,
-                        }}
-                      >
-                        <View
-                          style={{
-                            height: 4,
-                            width: `${Math.min(100, 100 * pct)}%`,
-                            backgroundColor: lime,
-                          }}
-                        />
-                      </View>
-                    )}
-                  </Pressable>
-                  <Button
-                    icon={Check}
-                    text={ep && card >= 285 ? "Episode watched" : "Seen it"}
-                    name={
-                      ep
-                        ? "Mark " + x.name + " " + label(x, index) + " watched"
-                        : "Mark " + x.name + " watched"
-                    }
-                    primary
-                    on={() => act.record(x, index + 1)}
-                    style={{ borderRadius: 28, paddingHorizontal: 13, minHeight: 42 }}
-                  />
-                </View>
-              </View>
+                {(node, press) => (
+                  <View
+                    ref={node}
+                    collapsable={false}
+                    style={{
+                      width: card,
+                      minHeight: Math.max(183, card * 0.59),
+                      borderRadius: 20,
+                      overflow: "hidden",
+                      backgroundColor: "#22242d",
+                      justifyContent: "flex-end",
+                    }}
+                  >
+                    <Art uri={x.image || x.poster} />
+                    <LinearGradient
+                      pointerEvents="none"
+                      colors={["#05050933", "transparent", "#050609b0", "#050609f7"]}
+                      locations={[0, 0.22, 0.62, 1]}
+                      style={StyleSheet.absoluteFill}
+                    />
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={"Continue " + x.name}
+                      onPress={press}
+                      style={{
+                        flex: 1,
+                        justifyContent: "flex-end",
+                        paddingHorizontal: 17,
+                        paddingTop: 50,
+                        paddingBottom: 9,
+                      }}
+                    >
+                      <T variant="title" size={23} numberOfLines={2} style={{ lineHeight: 28 }}>
+                        {x.name}
+                      </T>
+                    </Pressable>
+                    <View
+                      style={{
+                        ...row,
+                        paddingHorizontal: 16,
+                        paddingBottom: 16,
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <Pressable onPress={press} style={{ flex: 1, gap: 5 }}>
+                        <T color="#e2e3e7" weight="bold" size={13}>
+                          {x.series ? label(x, index) : "Movie in progress"}
+                        </T>
+                        {ep && (
+                          <View
+                            style={{
+                              height: 4,
+                              borderRadius: 3,
+                              overflow: "hidden",
+                              backgroundColor: "#ffffff4d",
+                              maxWidth: 104,
+                            }}
+                          >
+                            <View
+                              style={{
+                                height: 4,
+                                width: `${Math.min(100, 100 * pct)}%`,
+                                backgroundColor: lime,
+                              }}
+                            />
+                          </View>
+                        )}
+                      </Pressable>
+                      <Button
+                        icon={Check}
+                        text={ep && card >= 285 ? "Episode watched" : "Seen it"}
+                        name={
+                          ep
+                            ? "Mark " + x.name + " " + label(x, index) + " watched"
+                            : "Mark " + x.name + " watched"
+                        }
+                        primary
+                        on={() => act.record(x, index + 1)}
+                        style={{ borderRadius: 28, paddingHorizontal: 13, minHeight: 42 }}
+                      />
+                    </View>
+                  </View>
+                )}
+              </ArtworkLink>
             );
           })}
         </Rail>

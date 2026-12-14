@@ -1,3 +1,4 @@
+import { ArtworkLink } from "./artwork-motion";
 import { useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import type { Actions } from "./actions";
 import { Poster } from "./home";
@@ -47,31 +48,38 @@ export function Collection({
         Release order
       </T>
       {memberTitles.map((t, i) => (
-        <Pressable
-          accessibilityRole="button"
-          key={t.id}
-          style={row}
-          disabled={t.id === title.id}
-          onPress={() => show(t)}
-        >
-          <View style={{ width: 38, height: 54, borderRadius: 5, overflow: "hidden" }}>
-            <Art uri={t.poster} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <T variant="title" color={t.id === title.id ? accent : "#fff"}>
-              {i + 1}. {t.name}
-            </T>
-            <T color={dim} size={12}>
-              {t.date > localDay() ? dateLabel(t.date) : t.year}
-              {p.progress[t.id] && !complete(t, p) ? "  ·  In progress" : ""}
-            </T>
-          </View>
-          {complete(t, p) ? (
-            <Check size={18} color={accent} />
-          ) : t.id !== title.id ? (
-            <ChevronRight color={dim} size={18} />
-          ) : null}
-        </Pressable>
+        <ArtworkLink key={t.id} title={t} radius={5} onPress={() => show(t)}>
+          {(node, press) => (
+            <Pressable
+              accessibilityRole="button"
+              style={row}
+              disabled={t.id === title.id}
+              onPress={press}
+            >
+              <View
+                ref={node}
+                collapsable={false}
+                style={{ width: 38, height: 54, borderRadius: 5, overflow: "hidden" }}
+              >
+                <Art uri={t.poster} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <T variant="title" color={t.id === title.id ? accent : "#fff"}>
+                  {i + 1}. {t.name}
+                </T>
+                <T color={dim} size={12}>
+                  {t.date > localDay() ? dateLabel(t.date) : t.year}
+                  {p.progress[t.id] && !complete(t, p) ? "  ·  In progress" : ""}
+                </T>
+              </View>
+              {complete(t, p) ? (
+                <Check size={18} color={accent} />
+              ) : t.id !== title.id ? (
+                <ChevronRight color={dim} size={18} />
+              ) : null}
+            </Pressable>
+          )}
+        </ArtworkLink>
       ))}
     </Section>
   );

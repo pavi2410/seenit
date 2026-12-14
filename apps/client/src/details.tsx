@@ -1,7 +1,13 @@
 import { useAccent } from "./theme";
 import { Cast } from "./cast";
 import { Collection, Related } from "./collection";
-import { Pressable, View, Platform, useWindowDimensions } from "react-native";
+import {
+  Pressable,
+  View,
+  Platform,
+  useWindowDimensions,
+  type LayoutChangeEvent,
+} from "react-native";
 import { useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
 import { useQuery } from "@tanstack/react-query";
@@ -92,6 +98,7 @@ export function Details({
   initial,
   connected,
   planImmediately,
+  onArtworkLayout,
   act,
   actor,
   offer,
@@ -102,6 +109,7 @@ export function Details({
   initial: Title;
   connected: boolean;
   planImmediately: boolean;
+  onArtworkLayout: (e: LayoutChangeEvent) => void;
   act: Actions;
   actor: (v: string) => void;
   offer?: Offer;
@@ -235,6 +243,7 @@ export function Details({
   return (
     <>
       <View
+        onLayout={onArtworkLayout}
         style={{
           marginHorizontal: -gutter,
           minHeight: Math.min(480, Math.max(318, width * 0.66)),

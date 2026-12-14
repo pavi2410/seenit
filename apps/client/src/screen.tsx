@@ -1,3 +1,4 @@
+import { ArtworkLink } from "./artwork-motion";
 import { Account, Inbox } from "./account";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -411,17 +412,25 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
         key={t.id}
         style={{ ...row, borderBottomWidth: 1, borderColor: panel, paddingBottom: 12 }}
       >
-        <Pressable style={{ ...row, flex: 1 }} onPress={() => act.show(t)}>
-          <View style={{ width: 58, height: 80, borderRadius: 8, overflow: "hidden" }}>
-            <Art uri={t.poster} />
-          </View>
-          <View style={{ flex: 1, gap: 4 }}>
-            <T variant="title">{t.name}</T>
-            <T size={13} color={dim}>
-              {sub}
-            </T>
-          </View>
-        </Pressable>
+        <ArtworkLink title={t} radius={8} uri={mode ? "" : t.poster} onPress={() => act.show(t)}>
+          {(node, press) => (
+            <Pressable style={{ ...row, flex: 1 }} onPress={press}>
+              <View
+                ref={node}
+                collapsable={false}
+                style={{ width: 58, height: 80, borderRadius: 8, overflow: "hidden" }}
+              >
+                <Art uri={t.poster} />
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <T variant="title">{t.name}</T>
+                <T size={13} color={dim}>
+                  {sub}
+                </T>
+              </View>
+            </Pressable>
+          )}
+        </ArtworkLink>
         {actions}
       </View>
     );
