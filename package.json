@@ -8,6 +8,8 @@
   ],
   "scripts": {
     "web": "cd apps/client && bun run web",
+    "build:web": "cd apps/client && bun run export",
+    "preview:web": "cd apps/client && bun run preview",
     "start": "cd apps/client && bun run start",
     "api": "cd apps/api && bun run start",
     "worker": "cd apps/api && bun run worker",

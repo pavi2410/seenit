@@ -1,0 +1,28 @@
+{
+  "id": "/",
+  "name": "SeenIt",
+  "short_name": "SeenIt",
+  "description": "Track movies and series, find where to watch, and plan your next episode.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c0d11",
+  "theme_color": "#0c0d11",
+  "categories": ["entertainment", "lifestyle"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Discover", "url": "/discover?search=1" },
+    { "name": "My queue", "url": "/queue" },
+    { "name": "Calendar", "url": "/calendar" }
+  ]
+}

@@ -45,6 +45,7 @@ import {
 } from "./data";
 import { Button, Art, Input, Section, T, Chips, lime, ink, dim, panel, row, wrap } from "./ui";
 import { ListRow, PosterGrid } from "./loading";
+import { Install } from "./install";
 import { Home, Poster } from "./home";
 import { useHealth, useActions } from "./actions";
 import { discover, lookup, imdb } from "./cinemeta";
@@ -462,6 +463,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
       <T variant="heading" size={25}>
         Preferences
       </T>
+      <Install />
       <Section title="Watching from">
         <Chips
           values={Object.values(countries)}

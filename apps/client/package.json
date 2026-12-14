@@ -5,7 +5,9 @@
   "scripts": {
     "start": "expo start",
     "web": "expo start --web",
-    "export": "expo export -p web"
+    "export": "expo export -p web && bun scripts/build-pwa.ts",
+    "export:all": "expo export --platform all && bun scripts/build-pwa.ts",
+    "preview": "bun scripts/preview.ts"
   },
   "dependencies": {
     "@expo/metro-runtime": "^58",
