@@ -67,7 +67,12 @@ const record = z.object({
   runtime: z.number().nullish(),
   episode_run_time: z.number().array().optional(),
   credits: z
-    .object({ cast: name.array(), crew: name.extend({ job: z.string() }).array() })
+    .object({
+      cast: name
+        .extend({ profile_path: z.string().nullish(), character: z.string().nullish() })
+        .array(),
+      crew: name.extend({ job: z.string() }).array(),
+    })
     .optional(),
   videos: z
     .object({ results: z.object({ key: z.string(), site: z.string(), type: z.string() }).array() })
@@ -94,6 +99,7 @@ export function normalizeTitle(m: Entry, series: boolean): Title {
   const date = (series ? m.first_air_date : m.release_date) || "";
   const image = (path?: string | null, size = "w500") =>
     path ? "https://image.tmdb.org/t/p/" + size + path : "";
+  const cast = m.credits?.cast.slice(0, 10) ?? [];
   const episodes: Episode[] = [];
   for (const season of m.seasons ?? []) {
     if (!season.season_number) continue;
@@ -118,7 +124,13 @@ export function normalizeTitle(m: Entry, series: boolean): Title {
       m.genres?.map((x) =>
         x.name.replace("Science Fiction", "Sci-Fi").replace("Sci-Fi & Fantasy", "Sci-Fi"),
       ) ?? [],
-    cast: m.credits?.cast.slice(0, 10).map((x) => x.name) ?? [],
+    cast: cast.map((x) => x.name),
+    castProfiles: Object.fromEntries(
+      cast.map((x) => [
+        x.name,
+        { photo: image(x.profile_path, "w185"), character: x.character || undefined },
+      ]),
+    ),
     director: m.credits?.crew.find((x) => x.job === "Director")?.name ?? "",
     minutes: m.runtime || m.episode_run_time?.[0] || 0,
     rating: m.vote_average?.toFixed(1) ?? "",

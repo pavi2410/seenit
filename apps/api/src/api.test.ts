@@ -1,6 +1,27 @@
 import { test, expect } from "bun:test";
 import { changes, releaseDay } from "./worker";
 import { extract, normalizeTitle } from "./tmdb";
+test("cast names stay in billing order with optional headshots and characters", () => {
+  const title = normalizeTitle(
+    {
+      id: 1,
+      credits: {
+        crew: [],
+        cast: [
+          { name: "Lee", profile_path: null },
+          { name: "Ada", profile_path: "/portrait.jpg", character: "Captain" },
+        ],
+      },
+    },
+    false,
+  );
+  expect(title.cast).toEqual(["Lee", "Ada"]);
+  expect(title.castProfiles?.Lee.photo).toBeFalsy();
+  expect(title.castProfiles?.Ada).toEqual({
+    photo: "https://image.tmdb.org/t/p/w185/portrait.jpg",
+    character: "Captain",
+  });
+});
 test("a date announcement and a local subscription listing are independent", () => {
   const past = { season: 1, services: ["Netflix"], date: "2025-01-01" };
   const next = { season: 2, services: [], date: "2027-01-01" };

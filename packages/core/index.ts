@@ -19,6 +19,7 @@ export type Title = {
   collectionId?: number;
   genres: string[];
   cast: string[];
+  castProfiles?: Record<string, { photo?: string; character?: string }>;
   director: string;
   minutes: number;
   rating: string;

@@ -17,6 +17,8 @@ Open a film or series and tap **Watching**. Home shows it in **Continue Watching
 
 Each title has its own route under `/title/[id]`. Title themes use the artwork with a genre or franchise colour as fallback. You can disable themes in Preferences. With no streaming credentials, a regional JustWatch search link replaces provider listings. Connect the API for subscription filtering, TMDB franchise collections and cast search across filmographies.
 
+Cast portraits use TMDB when available. For missing portraits, opening a title sends the relevant cast names in one request to English Wikipedia. Matches use freely licensed Wikimedia images with attribution under **Photo credits**. Unmatched names and unavailable images show initials.
+
 SeenIt uses [Manrope Variable](https://github.com/google/fonts/tree/main/ofl/manrope) for headings (700) and movie and series titles (800). The wordmark, body and controls use [Allo Variable](https://github.com/joshpuckett/allo/releases/tag/v1.2.5) with Friendly rounding and optical sizing. Both fonts are bundled locally under the [Manrope](apps/client/assets/fonts/Manrope-OFL.txt) and [Allo](apps/client/assets/fonts/OFL.txt) licenses.
 
 ## Connect the API

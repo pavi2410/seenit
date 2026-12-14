@@ -1,4 +1,5 @@
 import { useAccent } from "./theme";
+import { Cast } from "./cast";
 import { Collection, Related } from "./collection";
 import { Pressable, View, Platform, useWindowDimensions } from "react-native";
 import { useState } from "react";
@@ -452,27 +453,7 @@ export function Details({
               </T>
             )}
           </View>
-          {(!!t.cast.length || !!t.director) && (
-            <View>
-              <T variant="heading" size={21} style={{ marginBottom: 6 }}>
-                Cast
-              </T>
-              {t.cast.map((name) => (
-                <Item
-                  key={name}
-                  title={name}
-                  arrow
-                  accent={p.actors.includes(name) ? accent : undefined}
-                  on={() => actor(name)}
-                />
-              ))}
-              {!!t.director && (
-                <T color={dim} style={{ marginTop: 14 }}>
-                  Directed by {t.director}
-                </T>
-              )}
-            </View>
-          )}
+          <Cast title={t} favourites={p.actors} accent={accent} onSelect={actor} />
         </View>
       </View>
       <Collection title={t} p={p} accent={accent} show={act.show} />
