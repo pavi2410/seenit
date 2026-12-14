@@ -8,7 +8,6 @@
     "export": "expo export -p web"
   },
   "dependencies": {
-    "@expo-google-fonts/manrope": "^0.4.3",
     "@expo/metro-runtime": "^58",
     "@expo/ui": "^58",
     "@seenit/core": "workspace:*",

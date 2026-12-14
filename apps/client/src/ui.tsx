@@ -21,18 +21,19 @@ export const lime = "#d4fb57",
   panel = "#1c1e25";
 export const row: ViewStyle = { flexDirection: "row", alignItems: "center", gap: 10 };
 export const wrap: ViewStyle = { ...row, flexWrap: "wrap", gap: 8 };
+const faces = { medium: "AlloMedium", bold: "AlloBold", heavy: "AlloExtraBold" } as const;
 export function T({
   size = 14,
   color = "#f8f8fa",
   weight = "medium",
   style,
   ...props
-}: TextProps & { size?: number; color?: string; weight?: string }) {
+}: TextProps & { size?: number; color?: string; weight?: keyof typeof faces }) {
   return (
     <Text
       {...props}
       style={[
-        { fontFamily: weight, color, fontSize: size, lineHeight: Math.ceil(size * 1.38) },
+        { fontFamily: faces[weight], color, fontSize: size, lineHeight: Math.ceil(size * 1.38) },
         style,
       ]}
     />
@@ -196,7 +197,7 @@ export function Input(props: TextInputProps) {
           backgroundColor: panel,
           fontSize: 16,
           color: "white",
-          fontFamily: "medium",
+          fontFamily: faces.medium,
           padding: 13,
           minHeight: 48,
         },
