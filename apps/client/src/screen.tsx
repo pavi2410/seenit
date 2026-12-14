@@ -16,6 +16,8 @@ import {
   ChevronUp,
   ChevronDown,
   Settings2,
+  SlidersHorizontal,
+  Sparkles,
   Trash2,
 } from "lucide-react-native";
 import { Host, Switch } from "@expo/ui";
@@ -122,7 +124,9 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   const { p, set, extra } = useLibrary();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [q, commit] = useState("");
+  const [expanded, expand] = useState(false);
   const [limit, limitTo] = useState("Any length");
+  const [spoken, speak] = useState("");
   const [unseen, onlyUnseen] = useState(false);
   const [pickIndex, choose] = useState(0);
   const [planImmediately, startPlan] = useState(false);
@@ -222,6 +226,8 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
     search("");
     filter("All");
     limitTo("Any length");
+    speak("");
+    expand(false);
     onlyUnseen(false);
 
     select("");
@@ -295,6 +301,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   const find = items.filter((t) => {
     if (!matches(t) && t.name.toLowerCase() !== query.trim().toLowerCase()) return false;
     if (limit !== "Any length" && (!t.minutes || t.minutes > parseInt(limit))) return false;
+    if (spoken && spoken !== t.lang) return false;
     if (unseen && (p.progress[t.id] || p.liked.includes(t.id))) return false;
     const hit = [t.name, ...t.cast, t.director, t.lang]
       .join(" ")
@@ -316,6 +323,8 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
           t.date >= localDay(Date.now() - 365 * 86400000)))
     );
   });
+  const filterCount =
+    Number(!!spoken) + Number(!!genre) + Number(limit !== "Any length") + Number(unseen);
   const tonight = page === 1 ? rank(items, p).filter((r) => find.includes(r.t)) : [];
   const mine = items.filter(
     (t) =>
@@ -494,44 +503,96 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                   autoFocus={focusSearch === "1"}
                 />
               )}
-              <Chips values={categories} chosen={[category]} on={filter} />
-              <Chips values={genres} chosen={[genre]} on={(v) => select(genre === v ? "" : v)} />
-              <View style={wrap}>
-                <Chips
-                  values={["Any length", "30 min", "60 min", "120 min"]}
-                  chosen={[limit]}
-                  on={limitTo}
-                />
-                <Button small text="Unseen" active={unseen} on={() => onlyUnseen(!unseen)} />
-                {!!tonight.length && (
+              <View style={{ gap: 13 }}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 8 }}
+                >
+                  {categories.map((c) => (
+                    <Button small key={c} text={c} active={c === category} on={() => filter(c)} />
+                  ))}
+                </ScrollView>
+                <View style={wrap}>
                   <Button
                     small
-                    primary
-                    text="Pick for me"
-                    on={() => {
-                      act.show(tonight[pickIndex % tonight.length].t);
-                      choose(pickIndex + 1);
-                    }}
+                    icon={SlidersHorizontal}
+                    text={filterCount ? "Filters · " + filterCount : "Filters"}
+                    active={expanded || filterCount > 0}
+                    on={() => expand(!expanded)}
                   />
-                )}
-                {!!actor && !!tonight.length && (
-                  <Button
-                    small
-                    text="Queue unseen"
-                    on={() => {
-                      set({
-                        queue: Array.from(new Set([...p.queue, ...tonight.map((r) => r.t.id)])),
-                      });
-                      useLibrary.setState({
-                        extra: [
-                          ...new Map(
-                            [...extra, ...tonight.map((r) => r.t)].map((t) => [t.id, t]),
-                          ).values(),
-                        ],
-                      });
-                      note("Queued unseen titles");
-                    }}
-                  />
+                  {!!tonight.length && (
+                    <Button
+                      small
+                      primary
+                      icon={Sparkles}
+                      text="Pick for me"
+                      on={() => {
+                        act.show(tonight[pickIndex % tonight.length].t);
+                        choose(pickIndex + 1);
+                      }}
+                    />
+                  )}
+                  {!!actor && !!tonight.length && (
+                    <Button
+                      small
+                      text="Queue unseen"
+                      on={() => {
+                        set({
+                          queue: Array.from(new Set([...p.queue, ...tonight.map((r) => r.t.id)])),
+                        });
+                        useLibrary.setState({
+                          extra: [
+                            ...new Map(
+                              [...extra, ...tonight.map((r) => r.t)].map((t) => [t.id, t]),
+                            ).values(),
+                          ],
+                        });
+                        note("Queued unseen titles");
+                      }}
+                    />
+                  )}
+                </View>
+                {expanded && (
+                  <View style={{ gap: 14, paddingTop: 6 }}>
+                    <T weight="bold">Genre</T>
+                    <Chips
+                      values={genres}
+                      chosen={[genre]}
+                      on={(v) => select(genre === v ? "" : v)}
+                    />
+                    <T weight="bold">Original language</T>
+                    <Chips
+                      values={[...new Set(items.map((t) => t.lang))]}
+                      chosen={[spoken]}
+                      on={(v) => speak(spoken === v ? "" : v)}
+                    />
+                    <T weight="bold">Movie or episode length</T>
+                    <Chips
+                      values={["Any length", "30 min", "60 min", "120 min"]}
+                      chosen={[limit]}
+                      on={limitTo}
+                    />
+                    <View style={wrap}>
+                      <Button small text="Unseen" active={unseen} on={() => onlyUnseen(!unseen)} />
+                      <Button
+                        small
+                        text="Clear"
+                        on={() => {
+                          speak("");
+                          limitTo("Any length");
+                          select("");
+                          onlyUnseen(false);
+                        }}
+                      />
+                      <Button
+                        small
+                        primary
+                        text={"Show " + find.length + " titles"}
+                        on={() => expand(false)}
+                      />
+                    </View>
+                  </View>
                 )}
               </View>
               {grid(find)}
