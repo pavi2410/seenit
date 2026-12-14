@@ -93,7 +93,7 @@ export function Related({ title, p, act }: { title: Title; p: Profile; act: Acti
   return (
     <Rail title="More like this" step={154}>
       {matches.map(({ t, reason }) => (
-        <Poster key={t.id} t={t} act={act} p={p} reason={reason} width={138} />
+        <Poster quickAction={false} key={t.id} t={t} act={act} p={p} reason={reason} width={138} />
       ))}
     </Rail>
   );

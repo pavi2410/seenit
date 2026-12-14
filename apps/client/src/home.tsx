@@ -11,12 +11,14 @@ export function Poster({
   act,
   p,
   reason,
+  quickAction = true,
 }: {
   t: Title;
   width: number;
   act: Actions;
   p: Profile;
   reason?: string;
+  quickAction?: boolean;
 }) {
   const saved = p.saved.includes(t.id);
   const queued = p.queue.includes(t.id);
@@ -58,18 +60,20 @@ export function Poster({
           {t.series ? "Series" : time(t.minutes)}
         </T>
       )}
-      <Button
-        name={
-          reason
-            ? (queued ? "Remove from queue " : "Queue ") + t.name
-            : (saved ? "Unsave " : "Save ") + t.name
-        }
-        icon={reason ? (queued ? Check : Plus) : saved ? Check : Bookmark}
-        small
-        active={reason ? queued : saved}
-        on={() => (reason ? act.queue(t) : act.save(t))}
-        style={{ position: "absolute", right: 8, top: 8, backgroundColor: "#08090bd9" }}
-      />
+      {quickAction && (
+        <Button
+          name={
+            reason
+              ? (queued ? "Remove from queue " : "Queue ") + t.name
+              : (saved ? "Unsave " : "Save ") + t.name
+          }
+          icon={reason ? (queued ? Check : Plus) : saved ? Check : Bookmark}
+          small
+          active={reason ? queued : saved}
+          on={() => (reason ? act.queue(t) : act.save(t))}
+          style={{ position: "absolute", right: 8, top: 8, backgroundColor: "#08090bd9" }}
+        />
+      )}
     </View>
   );
 }

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { ScrollView, View, useWindowDimensions, ActivityIndicator } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowLeft } from "lucide-react-native";
 import type { Title, Offer } from "@seenit/core";
 import { useActions, useHealth } from "../../actions";
@@ -41,7 +41,7 @@ export default function TitleRoute() {
   });
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const t = title.data?.title ?? initial;
-  const insets = useSafeAreaInsets();
+
   const { width } = useWindowDimensions();
   const gutter = Math.max(18, (width - 980) / 2);
   return (
@@ -65,6 +65,12 @@ export default function TitleRoute() {
           />
         ) : (
           <View style={{ paddingTop: 120, gap: 20, alignItems: "center" }}>
+            <Button
+              icon={ArrowLeft}
+              name="Back"
+              on={back}
+              style={{ position: "absolute", top: 14, left: 0, borderRadius: 24 }}
+            />
             {title.isFetching || health.isFetching ? (
               <ActivityIndicator color={lime} />
             ) : (
@@ -84,18 +90,6 @@ export default function TitleRoute() {
           <Button text="Details unavailable · Retry" on={() => void title.refetch()} />
         )}
       </ScrollView>
-      <Button
-        icon={ArrowLeft}
-        name="Back"
-        on={back}
-        style={{
-          position: "absolute",
-          top: 14 + insets.top,
-          left: 16,
-          borderRadius: 24,
-          backgroundColor: "#07080cce",
-        }}
-      />
       {act.toast}
     </SafeAreaView>
   );

@@ -58,11 +58,13 @@ export function useActions() {
     set(patch, t);
     const ep = t.episodes[index - 1];
     const text =
-      index === 0
-        ? "Added to Continue Watching"
-        : ep
-          ? "Watched S" + ep.s + " E" + ep.e
-          : "Marked as watched";
+      index < (p.progress[id]?.index ?? 0)
+        ? "Updated episode progress"
+        : index === 0
+          ? "Added to Continue Watching"
+          : ep
+            ? "Watched S" + ep.s + " E" + ep.e
+            : "Marked as watched";
     note(text, () => {
       const now = useLibrary.getState().p;
       const restore: Partial<Profile> = {};
