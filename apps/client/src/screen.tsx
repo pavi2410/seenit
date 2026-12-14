@@ -1,5 +1,5 @@
 import { ArtworkLink } from "./artwork-motion";
-import { Account, Inbox } from "./account";
+import { Inbox } from "./account";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -28,9 +28,8 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react-native";
-import { Host, Switch } from "@expo/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { fresh, rank, localDay, complete, continuing, type Offer, type Title } from "@seenit/core";
+import { rank, localDay, complete, continuing, type Offer, type Title } from "@seenit/core";
 import {
   api,
   url,
@@ -40,16 +39,15 @@ import {
   stamp,
   toggle,
   countries,
-  services,
+  genres,
   dateLabel,
 } from "./data";
 import { Button, Art, Input, Section, T, Chips, lime, ink, dim, panel, row, wrap } from "./ui";
 import { ListRow, PosterGrid } from "./loading";
-import { Install } from "./install";
 import { Home, Poster } from "./home";
-import { useHealth, useActions } from "./actions";
+import { useHealth, useActions, useCatalog } from "./actions";
 import { discover, lookup, imdb } from "./cinemeta";
-import { cancel, remind, snapshots } from "./device";
+import { remind, snapshots } from "./device";
 const pages = ["Home", "Discover", "Queue", "Calendar", "Library"];
 const icons = [House, Compass, ListVideo, CalendarDays, LibraryBig];
 const categories = [
@@ -62,42 +60,6 @@ const categories = [
   "Recent",
   "Upcoming",
 ];
-const genres = [
-  "Action",
-  "Adventure",
-  "Drama",
-  "Comedy",
-  "Thriller",
-  "Sci-Fi",
-  "Romance",
-  "Mystery",
-  "Fantasy",
-  "Crime",
-  "Horror",
-  "Animation",
-];
-const languages = [
-  "English",
-  "Hindi",
-  "Tamil",
-  "Telugu",
-  "Malayalam",
-  "Korean",
-  "Japanese",
-  "Spanish",
-  "Persian",
-];
-type Remote = { titles: Title[]; offers: Record<string, Offer>; services: string[] };
-function Toggle({ text, value, on }: { text: string; value: boolean; on: (v: boolean) => void }) {
-  return (
-    <View style={{ ...row, justifyContent: "space-between" }}>
-      <T>{text}</T>
-      <Host matchContents colorScheme="dark">
-        <Switch value={value} onValueChange={on} />
-      </Host>
-    </View>
-  );
-}
 const paths = ["/", "/discover", "/queue", "/calendar", "/library"] as const;
 export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   const { person, search: focusSearch } = useLocalSearchParams<{
@@ -109,12 +71,11 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
     small = width < 800;
   const w = Math.min(1380, width - (small ? 32 : Math.round(width * 0.096)));
   const cols = small ? Math.max(2, Math.floor(w / 142)) : Math.max(4, Math.floor(w / 180));
-  const [mode, modal] = useState(""),
+  const [remindersOpen, showReminders] = useState(false),
     [category, filter] = useState("All"),
     [genre, select] = useState(""),
     [query, search] = useState(""),
     [lib, shelf] = useState("Saved");
-  const [confirm, setConfirm] = useState(false);
   const actions = useActions();
   const { note, queue, toast } = actions;
   const act = {
@@ -145,14 +106,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   const health = useHealth();
   const connected = !!health.data?.catalog;
   const byId = /^tt\d{5,12}$/i.test(q);
-  const remote = useQuery({
-    queryKey: ["titles", p.country, actor || q],
-    enabled: connected && !byId,
-    queryFn: ({ signal }) =>
-      api<Remote>("/catalog?country=" + p.country + "&q=" + encodeURIComponent(actor || q), {
-        signal,
-      }),
-  });
+  const remote = useCatalog(p.country, actor || q, connected && !byId);
   const live = remote.data;
   const term = q;
   const browse = useInfiniteQuery({
@@ -291,8 +245,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
     snapshots(first, week);
   }, [first, week]);
   function close() {
-    modal("");
-    setConfirm(false);
+    showReminders(false);
   }
   function navigate(i: number) {
     close();
@@ -430,7 +383,12 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
         key={t.id}
         style={{ ...row, borderBottomWidth: 1, borderColor: panel, paddingBottom: 12 }}
       >
-        <ArtworkLink id={t.id} radius={8} uri={mode ? "" : t.poster} onPress={() => act.show(t)}>
+        <ArtworkLink
+          id={t.id}
+          radius={8}
+          uri={remindersOpen ? "" : t.poster}
+          onPress={() => act.show(t)}
+        >
           {(node, press) => (
             <Pressable style={{ ...row, flex: 1 }} onPress={press}>
               <View
@@ -458,68 +416,6 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
     list.splice(j, 0, ...list.splice(i, 1));
     set({ queue: list });
   }
-  const preferences = (
-    <>
-      <T variant="heading" size={25}>
-        Preferences
-      </T>
-      <Install />
-      <Section title="Watching from">
-        <Chips
-          values={Object.values(countries)}
-          chosen={[countries[p.country]]}
-          on={(v) => set({ country: Object.keys(countries).find((k) => countries[k] === v)! })}
-        />
-      </Section>
-      <Section title="Your subscriptions">
-        <Chips
-          values={[...new Set([...services, ...(live?.services ?? [])])]}
-          chosen={p.services}
-          on={(v) => set({ services: toggle(p.services, v) })}
-        />
-        {connected ? (
-          <Toggle text="My services only" value={p.only} on={(v) => set({ only: v })} />
-        ) : (
-          <T color={dim}>Subscription filters need a connected streaming catalogue.</T>
-        )}
-      </Section>
-      <Section title="Taste">
-        <Chips
-          values={["Movies", "Series", "Both"]}
-          chosen={[p.format]}
-          on={(v) => set({ format: v })}
-        />
-        <Chips values={genres} chosen={p.genres} on={(v) => set({ genres: toggle(p.genres, v) })} />
-        <Chips
-          values={languages}
-          chosen={p.languages}
-          on={(v) => set({ languages: toggle(p.languages, v) })}
-        />
-      </Section>
-      <Toggle text="Title themes" value={p.immersive} on={(v) => set({ immersive: v })} />
-      {!!url && <Account />}
-      {p.sample && (
-        <Button
-          text={confirm ? "Confirm clear library and plans" : "Start fresh without demo history"}
-          on={() => {
-            if (!confirm) return setConfirm(true);
-            Object.keys(p.plans).forEach((k) => void cancel(k));
-            set({
-              ...fresh(),
-              services: p.services,
-              country: p.country,
-              format: p.format,
-              genres: p.genres,
-              languages: p.languages,
-              only: p.only,
-            });
-            close();
-          }}
-        />
-      )}
-      <Button primary text="Done" on={close} />
-    </>
-  );
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: ink }}>
       <View
@@ -549,11 +445,11 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
               router.push({ pathname: "/discover", params: { search: "1" } });
             }}
           />
-          <Button plain name="Reminders" icon={Bell} on={() => modal("alerts")} />
+          <Button plain name="Reminders" icon={Bell} on={() => showReminders(true)} />
           <Button
             icon={Settings2}
             name="Preferences"
-            on={() => modal("prefs")}
+            on={() => router.push("/preferences")}
             style={{ borderRadius: 24, backgroundColor: "#262931" }}
           />
         </View>
@@ -843,7 +739,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
             <Button
               text={countries[p.country] + " · Preferences"}
               small
-              on={() => modal("prefs")}
+              on={() => router.push("/preferences")}
             />
           </View>
           {!!url && (
@@ -861,7 +757,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
         </View>
       )}
       {toast}
-      <Modal visible={!!mode} transparent animationType="fade" onRequestClose={close}>
+      <Modal visible={remindersOpen} transparent animationType="fade" onRequestClose={close}>
         <View
           style={{
             flex: 1,
@@ -884,27 +780,20 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
               backgroundColor: "#14151a",
             }}
           >
-            <ScrollView
-              key={mode}
-              contentContainerStyle={{ padding: 22, gap: 21, paddingBottom: 42 }}
-            >
-              {mode === "prefs" ? (
-                preferences
-              ) : (
-                <Section title="Reminders">
-                  <Inbox
-                    empty={!planned.length && !events.some((e) => p.following.includes(e.t.id))}
-                    restoring={
-                      restoring && (p.following.length > 0 || Object.keys(p.plans).length > 0)
-                    }
-                  />
-                  {planned.map((t) => line(t, stamp(p.plans[t.id])))}
-                  {events
-                    .filter((e) => p.following.includes(e.t.id))
-                    .map(({ t, name, date }) => line(t, name + " · " + dateLabel(date)))}
-                  <Button text="Open calendar" on={() => navigate(3)} />
-                </Section>
-              )}
+            <ScrollView contentContainerStyle={{ padding: 22, gap: 21, paddingBottom: 42 }}>
+              <Section title="Reminders">
+                <Inbox
+                  empty={!planned.length && !events.some((e) => p.following.includes(e.t.id))}
+                  restoring={
+                    restoring && (p.following.length > 0 || Object.keys(p.plans).length > 0)
+                  }
+                />
+                {planned.map((t) => line(t, stamp(p.plans[t.id])))}
+                {events
+                  .filter((e) => p.following.includes(e.t.id))
+                  .map(({ t, name, date }) => line(t, name + " · " + dateLabel(date)))}
+                <Button text="Open calendar" on={() => navigate(3)} />
+              </Section>
             </ScrollView>
             <Button
               name="Close"

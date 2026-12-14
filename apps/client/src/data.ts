@@ -50,6 +50,31 @@ export const countries: Record<string, string> = {
   KR: "South Korea",
   AE: "United Arab Emirates",
 };
+export const genres = [
+  "Action",
+  "Adventure",
+  "Drama",
+  "Comedy",
+  "Thriller",
+  "Sci-Fi",
+  "Romance",
+  "Mystery",
+  "Fantasy",
+  "Crime",
+  "Horror",
+  "Animation",
+];
+export const languages = [
+  "English",
+  "Hindi",
+  "Tamil",
+  "Telugu",
+  "Malayalam",
+  "Korean",
+  "Japanese",
+  "Spanish",
+  "Persian",
+];
 export const services = [
   "Netflix",
   "Prime Video",

@@ -72,6 +72,7 @@ test("the worker limits offline responses to app navigation and exported assets"
     "/queue",
     "/calendar",
     "/library",
+    "/preferences",
   ]) {
     expect(await request(path)).toBe("/index.html");
   }

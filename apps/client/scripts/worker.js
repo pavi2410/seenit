@@ -1,7 +1,7 @@
 // The export step supplies the cache name and files for this exact Expo build.
 const { name, files } = self.seenItBuild;
 const assets = new Set(files);
-const routes = /^\/(?:discover|queue|calendar|library|(?:actor|title)\/[^/]+)?\/?$/;
+const routes = /^\/(?:discover|queue|calendar|library|preferences|(?:actor|title)\/[^/]+)?\/?$/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

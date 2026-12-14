@@ -11,7 +11,7 @@ bun install --frozen-lockfile
 bun run web --port 8087
 ```
 
-Open [SeenIt](http://localhost:8087/). Without an API URL, SeenIt uses live Cinemeta browsing and search, a small bundled catalogue for offline fallback, and a demo profile. Search terms and requested title IDs go directly to Cinemeta. Search by title or IMDb ID. Catalogue coverage, artwork and episode dates depend on the provider. Language filters require confirmed metadata. To train your own recommendations, open Preferences and choose **Start fresh without demo history**. This also clears your local library and plans.
+Open [SeenIt](http://localhost:8087/). Without an API URL, SeenIt uses live Cinemeta browsing and search, a small bundled catalogue for offline fallback, and a demo profile. Search terms and requested title IDs go directly to Cinemeta. Search by title or IMDb ID. Catalogue coverage, artwork and episode dates depend on the provider. Language filters require confirmed metadata. To train your own recommendations, open [Preferences](http://localhost:8087/preferences) and choose **Start fresh** under **Demo profile**. This also clears your local library and plans.
 
 Open a film or series and tap **Watching**. Home shows it in **Continue Watching**. Mark a film or episode watched in one tap and use **Undo** to correct a mistake. For a series, choose the last episode you finished from the inline episode guide. Select **Show spoilers** to reveal later episodes or **More** to mark all aired episodes watched. SeenIt tracks these actions locally. Streaming accounts do not share playback history with the app.
 

@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { progress, type Profile, type Title } from "@seenit/core";
+import { progress, type Profile, type Title, type Offer } from "@seenit/core";
 import { api, toggle, url, useLibrary } from "./data";
 import { cancel, remind } from "./device";
 import { Button, T, open, row } from "./ui";
@@ -12,6 +12,15 @@ export function useHealth() {
     queryFn: () => api<{ catalog: boolean }>("/health"),
     enabled: !!url,
     retry: false,
+  });
+}
+type Remote = { titles: Title[]; offers: Record<string, Offer>; services: string[] };
+export function useCatalog(country: string, query: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["titles", country, query],
+    enabled,
+    queryFn: ({ signal }) =>
+      api<Remote>("/catalog?country=" + country + "&q=" + encodeURIComponent(query), { signal }),
   });
 }
 export function useActions() {

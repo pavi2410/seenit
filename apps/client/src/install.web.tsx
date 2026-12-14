@@ -47,40 +47,42 @@ export function Install() {
   if (state === "hidden") return null;
   if (state === "prompt") {
     return (
-      <Button
-        text="Install SeenIt"
-        icon={Download}
-        on={async () => {
-          const prompt = window.seenItPrompt;
-          window.seenItPrompt = undefined;
-          update("hidden");
-          try {
-            await prompt?.prompt();
-          } catch {
-            update("menu");
-            expand(true);
-          }
-        }}
-      />
+      <View style={{ paddingHorizontal: 18, paddingBottom: 16 }}>
+        <Button
+          text="Install SeenIt"
+          icon={Download}
+          on={async () => {
+            const prompt = window.seenItPrompt;
+            window.seenItPrompt = undefined;
+            update("hidden");
+            try {
+              await prompt?.prompt();
+            } catch {
+              update("menu");
+              expand(true);
+            }
+          }}
+        />
+      </View>
     );
   }
   const Chevron = expanded ? ChevronUp : ChevronDown;
   return (
-    <View style={{ gap: 4 }}>
+    <View style={{ paddingHorizontal: 18, borderTopWidth: 1, borderColor: "#ffffff12" }}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
         onPress={() => expand(!expanded)}
-        style={({ pressed }) => ({ ...row, minHeight: 44, opacity: pressed ? 0.65 : 1 })}
+        style={({ pressed }) => ({ ...row, gap: 14, minHeight: 58, opacity: pressed ? 0.65 : 1 })}
       >
-        <Download size={18} color={dim} />
-        <T weight="bold" size={15} style={{ flex: 1 }}>
+        <Download size={20} color={dim} />
+        <T weight="bold" size={16} style={{ flex: 1 }}>
           How to install SeenIt
         </T>
         <Chevron size={18} color={dim} />
       </Pressable>
       {expanded && (
-        <T color={dim}>
+        <T color={dim} style={{ paddingBottom: 16 }}>
           {state === "ios"
             ? "In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App and tap Add."
             : state === "mac"
