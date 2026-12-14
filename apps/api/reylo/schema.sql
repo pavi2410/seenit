@@ -31,3 +31,16 @@ create index "session_userId_idx" on "session" ("userId");
 create index "account_userId_idx" on "account" ("userId");
 
 create index "verification_identifier_idx" on "verification" ("identifier");
+
+create table devices (
+  token text primary key,
+  user_id text not null references "user"(id) on delete cascade
+);
+create index devices_user_idx on devices(user_id);
+create table pending_push (
+  user_id text not null,
+  event_key text not null,
+  attempts integer not null default 0,
+  primary key(user_id,event_key),
+  foreign key(user_id,event_key) references alerts(user_id,event_key) on delete cascade
+);

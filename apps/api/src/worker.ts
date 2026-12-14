@@ -1,3 +1,4 @@
+import { deliver } from "./push";
 import { PgBoss } from "pg-boss";
 import { localDay, type Profile } from "@seenit/core";
 import { db, connectionString } from "./db";
@@ -61,7 +62,9 @@ export async function monitor() {
             watcher.services,
             localDay(),
           )) {
-            await tx`insert into alerts(user_id,message,event_key) values(${watcher.uid},${msg},${key + msg}) on conflict do nothing`;
+            await tx`with fresh as (
+ insert into alerts(user_id,message,event_key) values(${watcher.uid},${msg},${key + msg}) on conflict do nothing returning user_id,event_key)
+ insert into pending_push(user_id,event_key) select user_id,event_key from fresh where exists (select 1 from devices where user_id=${watcher.uid})`;
           }
         }
         await tx`insert into releases(title_id,country,snapshot) values(${id},${country},${tx.json(current)}) on conflict(title_id,country) do update set snapshot=excluded.snapshot,checked_at=now()`;
@@ -83,4 +86,9 @@ if (import.meta.main) {
   await queue.createQueue("release-check");
   await queue.schedule("release-check", "10 */6 * * *");
   await queue.work("release-check", monitor);
+  if (process.env.ENABLE_PUSH === "true") {
+    await queue.createQueue("release-push");
+    await queue.schedule("release-push", "*/5 * * * *");
+    await queue.work("release-push", async () => deliver());
+  }
 }

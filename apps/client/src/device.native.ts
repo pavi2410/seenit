@@ -33,3 +33,11 @@ export async function remind(id: string, name: string, when: number) {
   });
   return true;
 }
+export async function deviceToken(enable: boolean) {
+  if (!enable) return storage.getItem("release-device");
+  const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
+  if (!projectId || !(await N.requestPermissionsAsync()).granted) return null;
+  const token = (await N.getExpoPushTokenAsync({ projectId })).data;
+  await storage.setItem("release-device", token);
+  return token;
+}

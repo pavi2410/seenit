@@ -1,3 +1,4 @@
+import { deliver } from "./push";
 import { fresh } from "@seenit/core";
 import { strict as assert } from "node:assert";
 import { db } from "./db";
@@ -27,6 +28,31 @@ try {
   const state = await (await app.request(path, { headers })).json();
   assert.deepEqual(state, { p, revision: 1 });
   assert.equal((await app.request(root + "/me/alerts", { headers })).status, 200);
+  const [{ id }] = await db`select id from "user" where email=${email}`;
+  process.env.ENABLE_PUSH = "true";
+  process.env.TMDB_TOKEN = "test";
+  const token = "ExpoPushToken[" + crypto.randomUUID() + "]";
+  const register = (enable: boolean) =>
+    app.request(root + "/me/device", {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({ token, enable }),
+    });
+  assert.equal((await register(true)).status, 200);
+  await db`insert into alerts(user_id,event_key,message) values(${id},'test','Season 2')`;
+  await db`insert into pending_push(user_id,event_key) values(${id},'test')`;
+  const outbox = async () => await db`select attempts from pending_push where user_id=${id}`;
+  await deliver(async () => new Response(null, { status: 503 }), id);
+  assert.equal((await outbox())[0].attempts, 1);
+  let sent = "";
+  await deliver(async (_, request) => {
+    sent = String(request.body);
+    return Response.json({ data: [{ status: "ok" }] });
+  }, id);
+  assert.equal(JSON.parse(sent)[0].to, token);
+  assert.equal((await outbox()).length, 0);
+  assert.equal((await register(false)).status, 200);
+  console.log("Verified device registration and outbox retries with simulated delivery");
   console.log(
     "Verified auth, private profile, revision conflict, alerts and PostgreSQL round-trip",
   );

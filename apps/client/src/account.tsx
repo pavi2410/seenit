@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Profile } from "@seenit/core";
 import { api, url, useLibrary } from "./data";
 import { Button, T, Section, Input, dim, wrap } from "./ui";
-import { cancel } from "./device";
+import { cancel, deviceToken } from "./device";
 type Session = { user: { email: string; id: string } } | null;
 type Cloud = { revision: number; p?: Profile };
 function useSession() {
@@ -44,9 +44,30 @@ export function Account() {
     queryFn: () => api<Cloud>("/me/profile"),
   });
   const headers = { "content-type": "application/json" };
+  async function register(enable: boolean) {
+    const token = await deviceToken(enable);
+    if (!token) return false;
+    await api("/me/device", { method: "PUT", headers, body: JSON.stringify({ token, enable }) });
+    return true;
+  }
+  async function notify(enable: boolean) {
+    try {
+      const ok = await register(enable);
+      say(
+        !ok
+          ? "Use a configured development build and allow notifications."
+          : enable
+            ? "Release alerts enabled for saved follows."
+            : "Device alerts turned off.",
+      );
+    } catch {
+      say("Release alerts are currently unavailable.");
+    }
+  }
   async function account(action: string) {
     try {
       say("Connecting…");
+      if (action === "sign-out") await register(false);
       await api("/api/auth/" + action, {
         method: "POST",
         headers,
@@ -98,6 +119,12 @@ export function Account() {
       {session ? (
         <>
           <T>{session.user.email}</T>
+          {Platform.OS !== "web" && (
+            <View style={wrap}>
+              <Button small text="Enable release alerts" on={() => notify(true)} />
+              <Button small text="Turn off alerts" on={() => notify(false)} />
+            </View>
+          )}
           <T color={dim}>
             Save to sync your library, preferences and followed titles. Local changes stay on this
             device until you save again.

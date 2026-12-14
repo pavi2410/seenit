@@ -22,3 +22,6 @@ export function cancel(id: string) {
   alarms.delete(id);
 }
 export function snapshots(_next: string, _week: string) {}
+export async function deviceToken(_enable: boolean): Promise<string | null> {
+  return null;
+}

@@ -51,6 +51,26 @@ app.use("/me/*", async (c, next) => {
   c.set("uid", session.user.id);
   await next();
 });
+app.put("/me/device", async (c) => {
+  const result = z
+    .object({
+      token: z
+        .string()
+        .max(256)
+        .regex(/^(Expo|Exponent)PushToken\[[\w-]+\]$/),
+      enable: z.boolean(),
+    })
+    .safeParse(await c.req.json());
+  if (!result.success) return c.json({ error: "Invalid registration" }, 400);
+  const { token, enable } = result.data;
+  const uid = c.get("uid");
+  if (enable) {
+    if (!process.env.TMDB_TOKEN || process.env.ENABLE_PUSH !== "true")
+      return c.json({ error: "Push is not configured" }, 503);
+    await db`insert into devices(token,user_id) values(${token},${uid}) on conflict(token) do update set user_id=excluded.user_id`;
+  } else await db`delete from devices where token=${token} and user_id=${uid}`;
+  return c.json({ enabled: enable });
+});
 app.get("/me/alerts", async (c) => c.json(await alerts.run(db, { uid: c.get("uid") })));
 app.get("/me/profile", async (c) => {
   const row = await readProfile.run(db, { uid: c.get("uid") });
