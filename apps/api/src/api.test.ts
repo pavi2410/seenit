@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { changes } from "./worker";
+import { changes, releaseDay } from "./worker";
 import { extract, normalizeTitle } from "./tmdb";
 test("a date announcement and a local subscription listing are independent", () => {
   const past = { season: 1, services: ["Netflix"], date: "2025-01-01" };
@@ -11,7 +11,7 @@ test("a date announcement and a local subscription listing are independent", () 
   expect(
     changes(
       "Show",
-      next,
+      { ...next, checkedOn: "2027-01-01" },
       { ...next, services: ["Netflix", "Prime Video"] },
       ["Netflix"],
       "2027-01-01",
@@ -42,4 +42,17 @@ test("preserves the next episode date and ignores specials", () => {
   );
   expect(t.episodes).toHaveLength(2);
   expect(t.episodes[1].date).toBe("2027-01-01");
+});
+
+test("the same season gets a premiere alert once even when the date and listings are unchanged", () => {
+  const now = new Date("2026-12-31T20:00:00Z");
+  expect(releaseDay("IN", now)).toBe("2027-01-01");
+  expect(releaseDay("US", now)).toBe("2026-12-31");
+  const listing = { season: 2, services: ["Netflix", "Prime Video"], date: "2027-01-01" };
+  const check = (checkedOn: string) =>
+    changes("Show", { ...listing, checkedOn }, listing, ["Netflix"], releaseDay("IN", now));
+  expect(check("2026-12-31")).toEqual(["Show · Season 2 premieres today · Listed on Netflix"]);
+  expect(check("2027-01-01")).toEqual([]);
+  expect(changes("Show", listing, listing, [], "2026-12-31")).toEqual([]);
+  expect(changes("Show", listing, listing, [], "2027-01-02")).toEqual([]);
 });

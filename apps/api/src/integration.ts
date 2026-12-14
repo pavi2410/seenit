@@ -1,3 +1,4 @@
+import { recordAlert } from "./worker";
 import { deliver } from "./push";
 import { fresh } from "@seenit/core";
 import { strict as assert } from "node:assert";
@@ -39,9 +40,13 @@ try {
       body: JSON.stringify({ token, enable }),
     });
   assert.equal((await register(true)).status, 200);
-  await db`insert into alerts(user_id,event_key,message) values(${id},'test','Season 2')`;
-  await db`insert into pending_push(user_id,event_key) values(${id},'test')`;
+  for (let i = 0; i < 2; i++) {
+    await recordAlert(db, id, "tv-1:IN:premiere:2:2027-01-01", "Show · Season 2 premieres today");
+  }
+  const inbox = await app.request(root + "/me/alerts", { headers });
+  assert.equal((await inbox.json()).length, 1);
   const outbox = async () => await db`select attempts from pending_push where user_id=${id}`;
+  assert.equal((await outbox()).length, 1);
   await deliver(async () => new Response(null, { status: 503 }), id);
   assert.equal((await outbox())[0].attempts, 1);
   let sent = "";
