@@ -20,7 +20,7 @@ import {
 } from "lucide-react-native";
 import { Host, Switch } from "@expo/ui";
 import { useQuery } from "@tanstack/react-query";
-import { fresh, localDay, complete, continuing, type Offer, type Title } from "@seenit/core";
+import { fresh, rank, localDay, complete, continuing, type Offer, type Title } from "@seenit/core";
 import {
   api,
   url,
@@ -122,6 +122,10 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   const { p, set, extra } = useLibrary();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [q, commit] = useState("");
+  const [limit, limitTo] = useState("Any length");
+  const [unseen, onlyUnseen] = useState(false);
+  const [pickIndex, choose] = useState(0);
+  const [planImmediately, startPlan] = useState(false);
   const [today, setToday] = useState(localDay());
   useEffect(() => {
     const t = setTimeout(() => commit(query.trim()), 350);
@@ -143,17 +147,10 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   });
   const connected = !!health.data?.catalog;
   const remote = useQuery({
-    queryKey: ["titles", p.country, q, p.services],
+    queryKey: ["titles", p.country, actor || q],
     enabled: connected,
     queryFn: () =>
-      api<Remote>(
-        "/catalog?country=" +
-          p.country +
-          "&q=" +
-          encodeURIComponent(q) +
-          "&services=" +
-          encodeURIComponent(p.services.join("|")),
-      ),
+      api<Remote>("/catalog?country=" + p.country + "&q=" + encodeURIComponent(actor || q)),
   });
   const live = remote.data;
   const tracked = [
@@ -217,12 +214,15 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
   function close() {
     modal("");
     setConfirm(false);
+    startPlan(false);
   }
   function navigate(i: number) {
     close();
     router.navigate(paths[i]);
     search("");
     filter("All");
+    limitTo("Any length");
+    onlyUnseen(false);
 
     select("");
     scroll.current?.scrollTo({ y: 0, animated: false });
@@ -283,7 +283,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
     .flatMap((t) => [
       ...(t.date > today ? [{ t, date: t.date, name: "Premiere" }] : []),
       ...t.episodes
-        .filter((ep) => ep.date > today && ep.date !== t.date)
+        .filter((ep) => ep.date > today && t.date <= today)
         .slice(0, 1)
         .map((ep) => ({
           t,
@@ -292,7 +292,10 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
         })),
     ])
     .sort((a, b) => a.date.localeCompare(b.date));
-  const find = allowed.filter((t) => {
+  const find = items.filter((t) => {
+    if (!matches(t) && t.name.toLowerCase() !== query.trim().toLowerCase()) return false;
+    if (limit !== "Any length" && (!t.minutes || t.minutes > parseInt(limit))) return false;
+    if (unseen && (p.progress[t.id] || p.liked.includes(t.id))) return false;
     const hit = [t.name, ...t.cast, t.director, t.lang]
       .join(" ")
       .toLowerCase()
@@ -313,6 +316,7 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
           t.date >= localDay(Date.now() - 365 * 86400000)))
     );
   });
+  const tonight = page === 1 ? rank(items, p).filter((r) => find.includes(r.t)) : [];
   const mine = items.filter(
     (t) =>
       (
@@ -492,6 +496,44 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
               )}
               <Chips values={categories} chosen={[category]} on={filter} />
               <Chips values={genres} chosen={[genre]} on={(v) => select(genre === v ? "" : v)} />
+              <View style={wrap}>
+                <Chips
+                  values={["Any length", "30 min", "60 min", "120 min"]}
+                  chosen={[limit]}
+                  on={limitTo}
+                />
+                <Button small text="Unseen" active={unseen} on={() => onlyUnseen(!unseen)} />
+                {!!tonight.length && (
+                  <Button
+                    small
+                    primary
+                    text="Pick for me"
+                    on={() => {
+                      act.show(tonight[pickIndex % tonight.length].t);
+                      choose(pickIndex + 1);
+                    }}
+                  />
+                )}
+                {!!actor && !!tonight.length && (
+                  <Button
+                    small
+                    text="Queue unseen"
+                    on={() => {
+                      set({
+                        queue: Array.from(new Set([...p.queue, ...tonight.map((r) => r.t.id)])),
+                      });
+                      useLibrary.setState({
+                        extra: [
+                          ...new Map(
+                            [...extra, ...tonight.map((r) => r.t)].map((t) => [t.id, t]),
+                          ).values(),
+                        ],
+                      });
+                      note("Queued unseen titles");
+                    }}
+                  />
+                )}
+              </View>
               {grid(find)}
             </>
           )}
@@ -522,7 +564,15 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                           on={() => reorder(i, i + 1)}
                         />
                       )}
-                      <Button small name="Plan" icon={CalendarDays} on={() => act.show(t)} />
+                      <Button
+                        small
+                        name="Plan"
+                        icon={CalendarDays}
+                        on={() => {
+                          startPlan(true);
+                          act.show(t);
+                        }}
+                      />
                       <Button small name="Remove" icon={Trash2} on={() => queue(t)} />
                     </View>,
                   )
@@ -538,7 +588,10 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
                     line(t, (p.plans[t.id] < Date.now() ? "Missed · " : "") + stamp(p.plans[t.id])),
                   )
                 ) : (
-                  <T color={dim}>Use the calendar button on a title to plan a watch.</T>
+                  <View style={{ gap: 12, alignItems: "flex-start" }}>
+                    <T color={dim}>Choose a movie or episode and tap Schedule to plan a watch.</T>
+                    <Button text="Choose from queue" on={() => navigate(2)} />
+                  </View>
                 )}
               </Section>
               <Section title="Coming soon">
@@ -656,13 +709,17 @@ export function Screen({ page }: { page: 0 | 1 | 2 | 3 | 4 }) {
               backgroundColor: "#14151a",
             }}
           >
-            <ScrollView contentContainerStyle={{ padding: 22, gap: 21, paddingBottom: 42 }}>
+            <ScrollView
+              key={mode === "details" ? title?.id : mode}
+              contentContainerStyle={{ padding: 22, gap: 21, paddingBottom: 42 }}
+            >
               {mode === "prefs" ? (
                 preferences
               ) : mode === "details" && title ? (
                 <Details
                   key={title.id}
                   initial={title}
+                  planImmediately={planImmediately}
                   connected={connected}
                   act={act}
                   close={close}

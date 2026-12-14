@@ -176,6 +176,21 @@ export async function catalog(country: string, q: string) {
       ),
     ),
   ];
+  const person =
+    q &&
+    results[0].results.find(
+      (x) => x.media_type === "person" && x.name?.toLowerCase() === q.toLowerCase(),
+    );
+  if (person) {
+    const credits = await get(
+      "person/" + person.id + "/combined_credits",
+      z.object({ cast: record.array(), crew: record.array() }),
+    );
+    const roles = [...credits.cast, ...credits.crew]
+      .filter((m) => m.poster_path && ["movie", "tv"].includes(m.media_type ?? ""))
+      .sort((a, b) => (b.vote_average ?? 0) - (a.vote_average ?? 0));
+    ids.unshift(...roles.slice(0, 18).map((m) => m.media_type + "-" + m.id));
+  }
   const entries = [];
   for (let i = 0; i < ids.length; i += 5) {
     const chunk = await Promise.all(

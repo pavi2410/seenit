@@ -1,3 +1,4 @@
+import { Collection } from "./collection";
 import { View, Platform } from "react-native";
 import { useState } from "react";
 import { LinearGradient } from "expo-linear-gradient";
@@ -86,6 +87,9 @@ function Plan({
       at <= Date.now()
     )
       return tell("Choose a future local date and time.");
+    if (localDay(at) < t.date) return tell("This plan is before the release date.");
+    if (Object.entries(p.plans).some(([id, when]) => id !== t.id && when === at))
+      return tell("Another title is scheduled at this time. Pick another slot.");
     update({ plans: { ...p.plans, [t.id]: at }, queue: Array.from(new Set([...p.queue, t.id])) });
     const ok = await remind(t.id, "Time to watch " + t.name, at).catch(() => false);
     tell(
@@ -129,7 +133,7 @@ function Plan({
           placeholder="HH:mm"
           style={{ width: 90 }}
         />
-        <Button text={prev ? "Reschedule" : "Schedule"} icon={CalendarDays} on={schedule} />
+        <Button text={prev ? "Reschedule" : "Save plan"} icon={CalendarDays} on={schedule} />
         {!!prev && (
           <Button
             text="Remove plan"
@@ -151,6 +155,7 @@ function Plan({
 export function Details({
   initial,
   connected,
+  planImmediately,
   act,
   actor,
   offer,
@@ -158,6 +163,7 @@ export function Details({
 }: {
   initial: Title;
   connected: boolean;
+  planImmediately: boolean;
   act: Actions;
   actor: (v: string) => void;
   offer?: Offer;
@@ -180,18 +186,20 @@ export function Details({
   const [min, edit] = useState(String(rec?.minute ?? 0));
   const done = complete(t, p);
   const [story, reveal] = useState("");
-  const [scheduling, plan] = useState(!!p.plans[id]);
+  const [scheduling, plan] = useState(planImmediately || !!p.plans[id]);
   const available = connected && t.series ? details.data?.offer : (details.data?.offer ?? offer);
   const upcoming =
     t.date > localDay() ? t.date : t.episodes.find((ep) => ep.date > localDay())?.date;
   const [notice, say] = useState("");
   const world = t.name.startsWith("Harry Potter")
     ? "movie-671"
-    : t.name.startsWith("Dune")
-      ? "movie-693134"
-      : id;
+    : ["tv-1399", "tv-224372", "tv-94997"].includes(id)
+      ? "tv-1399"
+      : t.name.startsWith("Dune")
+        ? "movie-693134"
+        : id;
   const accent = p.immersive
-    ? id === "tv-1399"
+    ? world === "tv-1399"
       ? "#94cbea"
       : world === "movie-671"
         ? "#dba458"
@@ -246,6 +254,7 @@ export function Details({
       <View style={wrap}>
         <Button
           primary
+          style={{ backgroundColor: accent }}
           icon={queued ? Check : Plus}
           text={queued ? "In queue" : "Add to queue"}
           on={() => act.queue(t)}
@@ -264,7 +273,7 @@ export function Details({
           on={() => update({ liked: toggle(p.liked, id) })}
         />
         <Button
-          text="Schedule"
+          text={scheduling ? "Hide planner" : "Schedule"}
           active={scheduling}
           icon={CalendarDays}
           on={() => plan(!scheduling)}
@@ -444,6 +453,7 @@ export function Details({
         <Chips values={t.cast} chosen={p.actors} on={actor} />
         {!!t.director && <T color={dim}>Directed by {t.director}</T>}
       </Section>
+      <Collection title={t} p={p} accent={accent} show={act.show} />
       {lore[world] && (
         <Section title="Explore the world">
           {lore[world].map(([tag, q, answer, source]) => (

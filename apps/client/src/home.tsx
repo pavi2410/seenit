@@ -350,7 +350,7 @@ export function Home({
         "Picked for you",
         ranked.slice(1).map((x) => x.t),
       )}
-      {actor &&
+      {!!actor &&
         strip(
           "More with " + actor,
           ranked.map((x) => x.t).filter((t) => t.cast.includes(actor)),

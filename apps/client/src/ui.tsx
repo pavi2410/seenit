@@ -90,7 +90,12 @@ export function Button({
     >
       {I && <I size={small ? 16 : 20} color={fg} strokeWidth={2} />}
       {text && (
-        <T weight="bold" color={fg} size={small ? 13 : 14}>
+        <T
+          weight="bold"
+          color={fg}
+          size={small ? 13 : 14}
+          style={{ flexShrink: 1, textAlign: "center" }}
+        >
           {text}
         </T>
       )}
