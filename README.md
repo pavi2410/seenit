@@ -40,6 +40,12 @@ The preview uses its own origin. It has a separate library from the development 
 
 For deployment, serve the contents of `apps/client/dist` at the root of an HTTPS origin. Serve the files directly, including `/sw.js`, `/manifest.webmanifest` and `/icons/`. Rewrite navigation requests like `/title/…` and `/actor/…` to `/index.html`. Allow revalidation of `/sw.js`, `/install.js`, the manifest and HTML. The build scripts generate a versioned service worker after Expo exports the web bundles. A plain Expo export skips that step.
 
+## Deploy the web app
+
+[SeenIt](https://seenit.folo.ing) runs on Cloudflare Workers Static Assets. With Wrangler 4 installed and signed in to the account that manages `folo.ing`, run `bun run deploy:web` from the repository root. This rebuilds the PWA and publishes only `apps/client/dist` to the `seenit-web` Worker. The custom domain and direct navigation to Expo Router screens are configured in `apps/client/wrangler.jsonc`.
+
+The web deployment works independently of the API. Leave `EXPO_PUBLIC_API_URL` unset for live Cinemeta search and local tracking, or set it to a public HTTPS API before building.
+
 ## Connect the API
 
 The Bun and Hono API supports optional account backups, a live catalogue and release monitoring. Start the local PostgreSQL 18 database with Docker and apply the Reylo migrations.

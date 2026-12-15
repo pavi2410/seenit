@@ -9,6 +9,7 @@
   "scripts": {
     "web": "cd apps/client && bun run web",
     "build:web": "cd apps/client && bun run export",
+    "deploy:web": "bun run build:web && wrangler deploy --config apps/client/wrangler.jsonc",
     "preview:web": "cd apps/client && bun run preview",
     "start": "cd apps/client && bun run start",
     "api": "cd apps/api && bun run start",
