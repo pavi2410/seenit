@@ -17,7 +17,7 @@ export function seasonGuide(t: Pick<Title, "episodes" | "year">, current: number
   });
   function label(s: number) {
     const year = counts.get(s)?.year || (s === 1 && t.year);
-    return "Season " + s + (year ? " · " + year : "");
+    return "Season " + s + (year ? ", " + year : "");
   }
   return { counts, rows, label };
 }

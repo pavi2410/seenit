@@ -4,8 +4,9 @@ import { CalendarDays, Trash2 } from "lucide-react-native";
 import { localDay, type Title } from "@seenit/core";
 import { stamp, useLibrary, dateLabel } from "./data";
 import { cancel, remind } from "./device";
-import { Button, T, Input, row, dim } from "./ui";
+import { Button, T, Input, row } from "./ui";
 import { Choices, Item } from "./title-controls";
+import { room, dim, alarm, line } from "./tokens";
 
 export function Plan({
   t,
@@ -58,7 +59,7 @@ export function Plan({
         ? Platform.OS === "web"
           ? "Plan saved. Keep this tab open for the reminder."
           : "Plan saved with a device reminder."
-        : "Saved in Calendar. Device notifications are off.",
+        : "Saved to your plan. Device notifications are off.",
     );
   }
   return (
@@ -82,7 +83,7 @@ export function Plan({
       {custom ? (
         <View style={row}>
           <View style={{ gap: 7, flex: 1.4 }}>
-            <T color={dim}>Date · YYYY-MM-DD</T>
+            <T color={dim}>Date (YYYY-MM-DD)</T>
             <Input
               value={day}
               onChangeText={(v) => {
@@ -93,14 +94,14 @@ export function Plan({
               placeholder="YYYY-MM-DD"
               style={{
                 minWidth: 0,
-                backgroundColor: "#0e1016",
-                borderColor: "#ffffff40",
+                backgroundColor: room,
+                borderColor: line,
                 borderWidth: 1,
               }}
             />
           </View>
           <View style={{ gap: 7, flex: 1 }}>
-            <T color={dim}>Time · 24h</T>
+            <T color={dim}>Time (24-hour)</T>
             <Input
               value={clock}
               onChangeText={(v) => {
@@ -111,8 +112,8 @@ export function Plan({
               placeholder="HH:mm"
               style={{
                 minWidth: 0,
-                backgroundColor: "#0e1016",
-                borderColor: "#ffffff40",
+                backgroundColor: room,
+                borderColor: line,
                 borderWidth: 1,
               }}
             />
@@ -149,7 +150,7 @@ export function Plan({
           </View>
         </>
       )}
-      <T color={feedback ? "#ffb099" : dim} accessibilityLiveRegion="polite">
+      <T color={feedback ? alarm : dim} accessibilityLiveRegion="polite">
         {feedback || (valid ? stamp(at) : "Choose your date and time")}
       </T>
       <Button
@@ -163,7 +164,7 @@ export function Plan({
         <Item
           icon={Trash2}
           title="Remove plan"
-          accent="#ffaeae"
+          accent={alarm}
           on={() => {
             const plans = { ...p.plans };
             delete plans[t.id];

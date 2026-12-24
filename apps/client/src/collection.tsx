@@ -1,12 +1,13 @@
 import { ArtworkLink } from "./artwork-motion";
 import { useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import type { Actions } from "./actions";
-import { Poster } from "./home";
+import { Poster } from "./posters";
 import { View, Pressable } from "react-native";
 import { Check, ChevronRight } from "lucide-react-native";
 import { type Title, type Profile, complete, localDay, related } from "@seenit/core";
 import { api, catalog, dateLabel, url } from "./data";
-import { Art, row, T, dim, Rail } from "./ui";
+import { Art, row, T, Rail } from "./ui";
+import { screen, dim } from "./tokens";
 
 const collections = [
   {
@@ -47,7 +48,7 @@ export function Collection({
           {remote.data?.name ?? group?.name}
         </T>
         <T size={13} color={dim}>
-          Release order · {count} of {memberTitles.length} watched
+          In release order, {count} of {memberTitles.length} watched
         </T>
       </View>
       {memberTitles.map((t, i) => (
@@ -67,12 +68,12 @@ export function Collection({
                 <Art uri={t.poster} />
               </View>
               <View style={{ flex: 1 }}>
-                <T variant="title" color={t.id === title.id ? accent : "#fff"}>
+                <T variant="title" color={t.id === title.id ? accent : screen}>
                   {i + 1}. {t.name}
                 </T>
                 <T color={dim} size={12}>
                   {t.date > localDay() ? dateLabel(t.date) : t.year}
-                  {p.progress[t.id] && !complete(t, p) ? "  ·  In progress" : ""}
+                  {p.progress[t.id] && !complete(t, p) ? ", in progress" : ""}
                 </T>
               </View>
               {complete(t, p) ? (

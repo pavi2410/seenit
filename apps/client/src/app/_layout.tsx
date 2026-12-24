@@ -2,12 +2,12 @@ import { ArtworkTransitions } from "../artwork-motion";
 import { Clapperboard } from "lucide-react-native";
 import { View } from "react-native";
 import { useLibraryReady } from "../data";
-import { ink, lime } from "../ui";
 import { allo } from "../font";
 import { Stack } from "expo-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
+import { room, bulb } from "../tokens";
 const client = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 300000 } } });
 export default function Layout() {
   const [loaded, error] = useFonts({
@@ -21,10 +21,10 @@ export default function Layout() {
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel="Opening SeenIt"
-        style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: ink }}
+        style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: room }}
       >
-        <View style={{ backgroundColor: lime, borderRadius: 17, padding: 12 }}>
-          <Clapperboard size={36} color={ink} strokeWidth={2.5} />
+        <View style={{ backgroundColor: bulb, borderRadius: 17, padding: 12 }}>
+          <Clapperboard size={36} color={room} strokeWidth={2.5} />
         </View>
       </View>
     );
@@ -35,7 +35,7 @@ export default function Layout() {
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: "#0c0d11" },
+            contentStyle: { backgroundColor: room },
           }}
         >
           <Stack.Screen name="(tabs)" />

@@ -61,8 +61,8 @@ test("season labels use the premiere year, including seasons that run into the n
   t.episodes[2].date = "2027-01-01";
   t.episodes.push({ s: 3, e: 1, date: "" });
   const { label, rows, counts } = seasonGuide(t, 2, 2);
-  expect(label(1)).toBe("Season 1 · 2023");
-  expect(label(2)).toBe("Season 2 · 2026");
+  expect(label(1)).toBe("Season 1, 2023");
+  expect(label(2)).toBe("Season 2, 2026");
   expect(label(3)).toBe("Season 3");
   expect(rows.map((r) => r.index)).toEqual([1, 2]);
   expect(counts.get(2)?.watched).toBe(1);

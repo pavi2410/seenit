@@ -12,12 +12,9 @@ import {
 import { Image } from "expo-image";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react-native";
-import { ChevronLeft, ChevronRight, ChevronRight as Arrow } from "lucide-react-native";
+import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useRef, useState } from "react";
-export const lime = "#d4fb57",
-  dim = "#a6a7b1",
-  ink = "#0c0d11",
-  panel = "#1c1e25";
+import { aisle, bulb, dim, room, screen, seat } from "./tokens";
 export const row: ViewStyle = { flexDirection: "row", alignItems: "center", gap: 10 };
 export const wrap: ViewStyle = { ...row, flexWrap: "wrap", gap: 8 };
 const weights = { medium: 500, bold: 700, heavy: 800 } as const;
@@ -27,6 +24,7 @@ function typography(weight: keyof typeof weights, size: number, variant: Variant
     return {
       fontFamily: "ManropeVariable",
       fontSize: size,
+      letterSpacing: size >= 28 ? size * -0.028 : size * -0.012,
       fontVariationSettings: `'wght' ${weights[weight]}`,
     };
   }
@@ -40,7 +38,7 @@ function typography(weight: keyof typeof weights, size: number, variant: Variant
 }
 export function T({
   size = 14,
-  color = "#f8f8fa",
+  color = screen,
   variant = "body",
   weight = variant === "title" ? "heavy" : variant === "heading" ? "bold" : "medium",
   style,
@@ -56,7 +54,11 @@ export function T({
       accessibilityRole={variant === "heading" ? "header" : undefined}
       {...props}
       style={[
-        { ...typography(weight, size, variant), color, lineHeight: Math.ceil(size * 1.38) },
+        {
+          ...typography(weight, size, variant),
+          color,
+          lineHeight: Math.ceil(size * (variant !== "body" && size >= 28 ? 1.2 : 1.38)),
+        },
         style,
       ]}
     />
@@ -83,7 +85,7 @@ export function Button({
   name?: string;
   style?: ViewStyle;
 }) {
-  const fg = primary ? ink : active ? lime : plain ? dim : "#f8f8fa";
+  const fg = primary || active ? room : screen;
   return (
     <Pressable
       accessibilityRole="button"
@@ -94,19 +96,19 @@ export function Button({
           ...row,
           gap: 7,
           justifyContent: "center",
-          minHeight: small ? 34 : 44,
-          minWidth: small ? 34 : 44,
-          paddingHorizontal: text ? (small ? 13 : 18) : 0,
-          borderRadius: small ? 18 : 13,
+          minHeight: small ? 38 : 48,
+          minWidth: small ? 38 : 48,
+          paddingHorizontal: text ? (small ? 15 : 20) : 0,
+          borderRadius: 24,
           backgroundColor: primary
-            ? lime
+            ? bulb
             : active
-              ? "#303823"
+              ? screen
               : hovered
-                ? "#363841"
+                ? "#683b4f"
                 : plain
                   ? "transparent"
-                  : "#282a32",
+                  : aisle,
           opacity: pressed ? 0.6 : 1,
         },
         style,
@@ -126,30 +128,12 @@ export function Button({
     </Pressable>
   );
 }
-export function Section({
-  title,
-  children,
-  more,
-}: {
-  title: string;
-  children: ReactNode;
-  more?: () => void;
-}) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={{ gap: 16 }}>
-      <View style={row}>
-        <T variant="heading" size={21} style={{ flex: 1 }}>
-          {title}
-        </T>
-        {more && (
-          <Pressable style={{ ...row, gap: 2 }} onPress={more}>
-            <T color={dim} size={13}>
-              See all
-            </T>
-            <Arrow color={dim} size={16} />
-          </Pressable>
-        )}
-      </View>
+      <T variant="heading" size={20}>
+        {title}
+      </T>
       {children}
     </View>
   );
@@ -159,11 +143,13 @@ export function Rail({
   children,
   step,
   gutter,
+  gap = 14,
 }: {
   title: string;
   children: ReactNode;
   step: number;
   gutter: number;
+  gap?: number;
 }) {
   const ref = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [pos, set] = useState(0);
@@ -174,10 +160,10 @@ export function Rail({
   return (
     <View style={{ gap: 14 }}>
       <View style={{ ...row, gap: 6 }}>
-        <T variant="heading" size={21} style={{ flex: 1 }}>
+        <T variant="heading" size={20} style={{ flex: 1 }}>
           {title}
         </T>
-        {max > w + 2 && (
+        {w >= 760 && max > w + 2 && (
           <>
             <Button
               small
@@ -205,7 +191,7 @@ export function Rail({
         onScroll={(e) => set(e.nativeEvent.contentOffset.x)}
         scrollEventThrottle={60}
         style={{ marginHorizontal: -gutter }}
-        contentContainerStyle={{ gap: 16, paddingHorizontal: gutter }}
+        contentContainerStyle={{ gap, paddingHorizontal: gutter }}
       >
         {children}
       </ScrollView>
@@ -215,16 +201,17 @@ export function Rail({
 export function Input(props: React.ComponentPropsWithRef<typeof TextInput>) {
   return (
     <TextInput
-      placeholderTextColor="#9698a5"
+      placeholderTextColor={dim}
       {...props}
       style={[
         {
-          borderRadius: 12,
-          backgroundColor: panel,
+          borderRadius: 24,
+          backgroundColor: seat,
           ...typography("medium", 16),
-          color: "white",
-          padding: 13,
-          minHeight: 48,
+          color: screen,
+          paddingHorizontal: 20,
+          paddingVertical: 12,
+          minHeight: 50,
         },
         props.style,
       ]}
@@ -250,15 +237,66 @@ export function Chips({
 }
 // Wide title crops keep a little more of the top of the original artwork.
 export const bannerPosition = { top: "32%", left: "50%" } as const;
-export function Art({ uri, banner = false }: { uri: string; banner?: boolean }) {
+export function Art({
+  uri,
+  fallback,
+  banner = false,
+}: {
+  uri: string;
+  fallback?: string;
+  banner?: boolean;
+}) {
+  // Providers list some backdrops they do not have. Show the poster instead of a blank.
+  const [failed, fail] = useState<string>();
   return (
     <Image
-      source={uri}
+      source={failed === uri && fallback ? fallback : uri}
+      onError={() => fail(uri)}
       contentFit="cover"
       contentPosition={banner ? bannerPosition : "center"}
       transition={160}
       style={StyleSheet.absoluteFill}
     />
+  );
+}
+// One segment per episode while they stay legible, then a single bar.
+export function Progress({
+  total,
+  seen,
+  color = bulb,
+  label,
+}: {
+  total: number;
+  seen: number;
+  color?: string;
+  label: string;
+}) {
+  const segments = total <= 26 ? total : 1;
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: total, now: seen }}
+      style={{ flexDirection: "row", gap: 3 }}
+    >
+      {Array.from({ length: segments }, (_, i) => (
+        <View
+          key={i}
+          style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: screen + "40" }}
+        >
+          <View
+            style={{
+              height: 4,
+              borderRadius: 2,
+              backgroundColor: color,
+              width:
+                segments > 1 ? (i < seen ? "100%" : 0) : `${(100 * seen) / Math.max(1, total)}%`,
+            }}
+          />
+        </View>
+      ))}
+    </View>
   );
 }
 export const open = (link: string) => {

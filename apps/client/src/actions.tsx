@@ -7,6 +7,7 @@ import { progress, type Profile, type Title, type Offer } from "@seenit/core";
 import { api, toggle, url, useLibrary } from "./data";
 import { cancel, remind } from "./device";
 import { Button, T, open, row } from "./ui";
+import { aisle, line } from "./tokens";
 export function useHealth() {
   return useQuery({
     queryKey: ["api-health"],
@@ -72,9 +73,9 @@ export function useActions() {
       index < (p.progress[id]?.index ?? 0)
         ? "Updated episode progress"
         : index === 0
-          ? "Added to Continue Watching"
+          ? "Started watching"
           : ep
-            ? "Watched S" + ep.s + " E" + ep.e
+            ? "Watched season " + ep.s + ", episode " + ep.e
             : "Marked as watched";
     note(text, () => {
       const now = useLibrary.getState().p;
@@ -107,11 +108,11 @@ export function useActions() {
         bottom: bottom + 84,
         maxWidth: "94%",
         borderWidth: 1,
-        borderColor: "#ffffff24",
+        borderColor: line,
         paddingHorizontal: 18,
         paddingVertical: 10,
         borderRadius: 18,
-        backgroundColor: "#242630",
+        backgroundColor: aisle,
       }}
     >
       <T weight="bold" style={{ flexShrink: 1 }}>

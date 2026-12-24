@@ -11,7 +11,8 @@ import { catalog, api, useLibrary } from "../../data";
 import { lookup, imdb } from "../../cinemeta";
 import { Details } from "../../details";
 import { LoadingTitle } from "../../title-loading";
-import { T, ink, Button } from "../../ui";
+import { T, Button } from "../../ui";
+import { room, scrim } from "../../tokens";
 
 export default function TitleRoute() {
   const { id, plan } = useLocalSearchParams<{ id: string; plan?: string }>();
@@ -51,7 +52,7 @@ export default function TitleRoute() {
   const insets = useSafeAreaInsets();
   const gutter = Math.max(insets.left, insets.right, width >= 720 ? 32 : 18, (width - 980) / 2);
   return (
-    <View style={{ flex: 1, backgroundColor: ink }}>
+    <View style={{ flex: 1, backgroundColor: room }}>
       <EdgeScrollView
         clearArtwork
         key={id}
@@ -89,7 +90,7 @@ export default function TitleRoute() {
                 top: 14 + insets.top,
                 left: gutter,
                 borderRadius: 24,
-                backgroundColor: "#090a0fbc",
+                backgroundColor: scrim,
               }}
             />
           </>
@@ -105,11 +106,11 @@ export default function TitleRoute() {
               Couldn’t load this title
             </T>
             {(external || connected) && <Button text="Try again" on={() => void title.refetch()} />}
-            <Button text="Search Discover" on={() => router.replace("/discover")} />
+            <Button text="Find a title" on={() => router.replace("/find")} />
           </View>
         )}
         {t && title.isError && (
-          <Button text="Details unavailable · Retry" on={() => void title.refetch()} />
+          <Button text="Details didn’t load. Retry" on={() => void title.refetch()} />
         )}
       </EdgeScrollView>
       {act.toast}

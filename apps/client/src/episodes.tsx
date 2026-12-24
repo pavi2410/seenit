@@ -15,8 +15,9 @@ import { localDay, type Episode, type Title } from "@seenit/core";
 import { dateLabel, time } from "./data";
 import { LoadingEpisodes } from "./title-loading";
 import { seasonGuide } from "./seasons";
-import { Item, Sheet, line } from "./title-controls";
-import { T, Button, row, dim, ink } from "./ui";
+import { Item, Sheet } from "./title-controls";
+import { T, Button, row, Progress } from "./ui";
+import { room, seat, aisle, screen, soft, dim, line, press, scrim } from "./tokens";
 
 function name(ep: Episode) {
   const title = ep.name?.trim();
@@ -31,7 +32,7 @@ function info(ep: Episode) {
     ep.rating && "★ " + ep.rating.toFixed(1),
   ]
     .filter(Boolean)
-    .join("   ·   ");
+    .join(", ");
 }
 
 function Still({
@@ -54,8 +55,8 @@ function Still({
         width: large ? "100%" : "32%",
         maxWidth: large ? undefined : 182,
         aspectRatio: 16 / 9,
-        backgroundColor: "#242630",
-        borderRadius: large ? 15 : 10,
+        backgroundColor: aisle,
+        borderRadius: 5,
         overflow: "hidden",
         justifyContent: "center",
         alignItems: "center",
@@ -73,7 +74,7 @@ function Still({
       ) : (
         <>
           <LinearGradient
-            colors={[accent + "40", "#151820"]}
+            colors={[accent + "40", room]}
             style={StyleSheet.absoluteFill}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
@@ -89,7 +90,7 @@ function Still({
             ...StyleSheet.absoluteFill,
             justifyContent: "center",
             alignItems: "center",
-            backgroundColor: "#05061055",
+            backgroundColor: room + "55",
           }}
         >
           <EyeOff color="#fffd" size={17} />
@@ -104,10 +105,10 @@ function Still({
             paddingHorizontal: 7,
             paddingVertical: 3,
             borderRadius: 6,
-            backgroundColor: badge === "Up next" ? accent : "#090a0fda",
+            backgroundColor: badge === "Up next" ? accent : scrim,
           }}
         >
-          <T color={badge === "Up next" ? ink : "#fff"} size={10} weight="heavy">
+          <T color={badge === "Up next" ? room : screen} size={10} weight="heavy">
             {badge}
           </T>
         </View>
@@ -169,7 +170,7 @@ export function Episodes({
               minHeight: 44,
               paddingHorizontal: 12,
               borderRadius: 13,
-              backgroundColor: pressed ? "#373942" : "#202129",
+              backgroundColor: pressed ? aisle : seat,
             })}
           >
             <T weight="bold">{label(season)}</T>
@@ -198,24 +199,12 @@ export function Episodes({
           </Pressable>
         )}
       </View>
-      <View
-        accessibilityRole="progressbar"
-        accessibilityLabel={"Season " + season + " watched"}
-        accessibilityValue={{ min: 0, max: rows.length, now: seen }}
-        style={{
-          height: 4,
-          backgroundColor: "#ffffff1a",
-          borderRadius: 4,
-          overflow: "hidden",
-          marginBottom: 4,
-        }}
-      >
-        <View
-          style={{
-            height: 4,
-            backgroundColor: accent,
-            width: `${(100 * seen) / Math.max(1, rows.length)}%`,
-          }}
+      <View style={{ marginBottom: 6 }}>
+        <Progress
+          total={rows.length}
+          seen={seen}
+          color={accent}
+          label={"Season " + season + " watched"}
         />
       </View>
       {waiting && <LoadingEpisodes count={visible.length} />}
@@ -238,7 +227,7 @@ export function Episodes({
                 paddingVertical: 16,
                 borderBottomWidth: 1,
                 borderColor: line,
-                backgroundColor: pressed || hovered ? "#ffffff0b" : "transparent",
+                backgroundColor: pressed || hovered ? press : "transparent",
               })}
             >
               <Still
@@ -255,7 +244,7 @@ export function Episodes({
                   {future && ep.date ? "Airs " + dateLabel(ep.date) : info(ep)}
                 </T>
                 {!hidden && ep.overview && (
-                  <T size={13} numberOfLines={2} color="#c4c5ce">
+                  <T size={13} numberOfLines={2} color={soft}>
                     {ep.overview}
                   </T>
                 )}
@@ -302,7 +291,7 @@ export function Episodes({
       )}
       {selected && typeof panel === "number" && (
         <Sheet
-          title={"Season " + selected.s + " · Episode " + selected.e}
+          title={"Season " + selected.s + ", episode " + selected.e}
           subtitle={t.name}
           close={close}
         >

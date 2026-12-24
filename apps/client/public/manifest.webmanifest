@@ -7,8 +7,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0c0d11",
-  "theme_color": "#0c0d11",
+  "background_color": "#2d1421",
+  "theme_color": "#2d1421",
   "categories": ["entertainment", "lifestyle"],
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
@@ -21,8 +21,8 @@
     }
   ],
   "shortcuts": [
-    { "name": "Discover", "url": "/discover?search=1" },
-    { "name": "My queue", "url": "/queue" },
-    { "name": "Calendar", "url": "/calendar" }
+    { "name": "Find a title", "url": "/find?search=1" },
+    { "name": "My plan", "url": "/mine?view=plan" },
+    { "name": "My library", "url": "/mine?view=library" }
   ]
 }

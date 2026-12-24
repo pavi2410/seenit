@@ -209,7 +209,7 @@ export function related(title: Title, items: Title[], profile: Profile) {
           ? "Directed by " + title.director
           : actor
             ? "With " + actor
-            : shared.slice(0, 2).join(" · "),
+            : shared.slice(0, 2).join(" and "),
       };
     })
     .filter((r) => r.score >= 2)

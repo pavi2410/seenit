@@ -35,12 +35,13 @@ import {
 } from "lucide-react-native";
 import { complete, localDay, type Offer, type Title } from "@seenit/core";
 import { useLibrary, api, countries, time, label, stamp, toggle, dateLabel } from "./data";
-import { T, Button, Art, wrap, row, open, dim, lime } from "./ui";
+import { T, Button, Art, wrap, row, open } from "./ui";
 import { remind, cancel } from "./device";
 import type { Actions } from "./actions";
-import { Sheet, Shortcut, Item, line } from "./title-controls";
+import { Sheet, Shortcut, Item } from "./title-controls";
 import { Plan } from "./watch-plan";
 import { Episodes } from "./episodes";
+import { room, screen, soft, dim, bulb, alarm, line, scrim } from "./tokens";
 type Panel = "schedule" | "more" | "story" | "clear" | "remove";
 const lore: Record<string, string[][]> = {
   "tv-1399": [
@@ -162,7 +163,7 @@ export function Details({
           : t.series
             ? "#aca2f3"
             : "#dd8a99"
-    : lime;
+    : bulb;
   const accent = useAccent(p.immersive, t.image || t.poster, fallback);
   function record(index: number) {
     dismiss();
@@ -243,17 +244,17 @@ export function Details({
     encodeURIComponent(t.name);
   const hasListing =
     available && !!(available.included.length || available.rent.length || available.buy.length);
-  const headerButton = { backgroundColor: "#090a0fbc", borderRadius: 24 };
+  const headerButton = { backgroundColor: scrim, borderRadius: 24 };
   const meta = [
     t.lang || t.origin,
     t.series
       ? t.episodes.length &&
         (t.episodes.at(-1)?.s === 1 ? "1 season" : t.episodes.at(-1)?.s + " seasons")
       : t.minutes && time(t.minutes),
-    t.genres.slice(0, 2).join(" / "),
+    t.genres.slice(0, 2).join(" and ").toLowerCase(),
   ]
     .filter(Boolean)
-    .join("   ·   ");
+    .join(", ");
   return (
     <>
       <View style={{ marginHorizontal: -gutter }}>
@@ -266,10 +267,13 @@ export function Details({
             overflow: "hidden",
           }}
         >
-          <Art uri={t.image || t.poster} banner />
+          {/* Ends inside the solid part of the fade, so no line of artwork shows at its edge. */}
+          <View style={{ position: "absolute", inset: 0, bottom: 2 }}>
+            <Art uri={t.image || t.poster} fallback={t.poster} banner />
+          </View>
           <LinearGradient
             pointerEvents="none"
-            colors={["#05060863", "transparent", "#08090f63", "#0c0d11e6", "#0c0d11"]}
+            colors={[room + "63", "transparent", room + "63", room + "e6", room]}
             locations={[0, 0.27, 0.52, 0.84, 1]}
             style={{ position: "absolute", inset: 0 }}
           />
@@ -298,30 +302,17 @@ export function Details({
           </View>
           <View style={{ paddingHorizontal: gutter, paddingTop: top + 132, gap: wide ? 6 : 4 }}>
             <T
-              color={accent}
-              weight="heavy"
-              size={12}
-              style={{ letterSpacing: 1.25, textShadowColor: "#000", textShadowRadius: 6 }}
-            >
-              {t.series ? "SERIES" : "MOVIE"}
-              {premiere
-                ? "   /   PREMIERES " + dateLabel(upcoming).toUpperCase()
-                : t.year
-                  ? "   /   " + t.year
-                  : ""}
-              {t.rating ? "    ★ " + t.rating : ""}
-            </T>
-            <T
               variant="title"
               accessibilityRole="header"
-              size={wide ? 46 : 32}
-              style={{
-                lineHeight: wide ? 52 : 38,
-                textShadowColor: "black",
-                textShadowRadius: 12,
-              }}
+              size={wide ? 60 : t.name.length > 22 ? 34 : 40}
             >
               {t.name}
+            </T>
+            <T color={accent} weight="bold" size={wide ? 18 : 16}>
+              {premiere
+                ? "Premieres " + dateLabel(upcoming)
+                : (t.series ? "Series" : "Movie") + (t.year ? " from " + t.year : "")}
+              {t.rating ? ", rated " + t.rating : ""}
             </T>
             {!meta && pending && (
               <Loading label="Loading title information" style={{ paddingVertical: 4 }}>
@@ -329,7 +320,7 @@ export function Details({
               </Loading>
             )}
             {!!meta && (
-              <T color="#dedee6" size={14}>
+              <T color={soft} size={14}>
                 {meta}
               </T>
             )}
@@ -361,7 +352,7 @@ export function Details({
             <View style={{ width: wide ? "44%" : "100%", gap: 8 }}>
               {waitingForStatus ? (
                 <Loading label="Loading watch status">
-                  <Block height={52} radius={15} />
+                  <Block height={52} radius={26} />
                 </Loading>
               ) : done || (rec && !canWatch && next) ? (
                 <View style={{ ...row, minHeight: 52, justifyContent: "center" }}>
@@ -374,7 +365,7 @@ export function Details({
                 <Button
                   primary
                   icon={Check}
-                  style={{ backgroundColor: accent, minHeight: 52, borderRadius: 15 }}
+                  style={{ backgroundColor: accent, minHeight: 52, borderRadius: 26 }}
                   text={t.series ? "Mark " + label(t, current) + " watched" : "Mark as watched"}
                   on={() => record(current + 1)}
                 />
@@ -382,7 +373,7 @@ export function Details({
                 <Button
                   primary
                   icon={Bell}
-                  style={{ backgroundColor: accent, minHeight: 52 }}
+                  style={{ backgroundColor: accent, minHeight: 52, borderRadius: 26 }}
                   text="Remind me on release day"
                   on={onRelease}
                 />
@@ -393,7 +384,7 @@ export function Details({
               )}
               {!!upcoming && !premiere && (
                 <T color={accent} style={{ textAlign: "center" }} size={13}>
-                  Next release · {dateLabel(upcoming)}
+                  Next release {dateLabel(upcoming)}
                 </T>
               )}
               {!!p.plans[id] && (
@@ -459,14 +450,14 @@ export function Details({
               )}
               {!t.overview && pending && <Paragraph label="Loading synopsis" />}
               {!!t.overview && (
-                <T color="#dedee6" size={15} style={{ lineHeight: 23, maxWidth: 740 }}>
+                <T color={soft} size={15} style={{ lineHeight: 23, maxWidth: 740 }}>
                   {t.overview}
                 </T>
               )}
               {!!t.director && (
                 <T color={dim} size={13}>
                   Directed by{" "}
-                  <T size={13} weight="bold" color="#dedee6">
+                  <T size={13} weight="bold" color={soft}>
                     {t.director}
                   </T>
                 </T>
@@ -491,7 +482,7 @@ export function Details({
                 })}
               >
                 <T color={accent} weight="bold">
-                  {available?.url ? "TMDB" : "JustWatch"} · {countries[p.country]}
+                  {available?.url ? "TMDB" : "JustWatch"} in {countries[p.country]}
                 </T>
                 <ExternalLink size={15} color={accent} />
               </Pressable>
@@ -504,7 +495,7 @@ export function Details({
                       {k === "included" ? "Included" : k === "rent" ? "Rent" : "Buy"}
                     </T>
                     {available[k].map((v) => (
-                      <T weight="bold" key={v} color={p.services.includes(v) ? accent : "#fff"}>
+                      <T weight="bold" key={v} color={p.services.includes(v) ? accent : screen}>
                         {v}
                       </T>
                     ))}
@@ -517,12 +508,12 @@ export function Details({
               </Loading>
             )}
             {details.isError && !details.data && (
-              <Button text="Season unavailable · Retry" on={() => void details.refetch()} />
+              <Button text="Season didn’t load. Retry" on={() => void details.refetch()} />
             )}
             {connected && available && (
               <T color={dim} size={12}>
-                {hasListing ? "Availability via JustWatch" : "No confirmed listings"}
-                {t.series ? " · Season " + season : ""}
+                {hasListing ? "Listings from JustWatch" : "No confirmed listings"}
+                {t.series ? " for season " + season : ""}
               </T>
             )}
           </View>
@@ -640,7 +631,7 @@ export function Details({
                 <Item
                   icon={Trash2}
                   title="Clear progress"
-                  accent="#ffa6a6"
+                  accent={alarm}
                   arrow
                   on={() => show("clear")}
                 />
@@ -657,7 +648,7 @@ export function Details({
               <Button
                 primary
                 text={panel === "clear" ? "Clear progress" : "Remove and cancel plan"}
-                style={{ backgroundColor: "#ffadad" }}
+                style={{ backgroundColor: alarm }}
                 on={() => {
                   if (panel === "remove") {
                     dismiss();

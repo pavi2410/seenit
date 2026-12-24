@@ -4,8 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Profile } from "@seenit/core";
 import { api, url, useLibrary } from "./data";
 import { Paragraph } from "./loading";
-import { Button, T, Section, Input, dim, wrap } from "./ui";
+import { Button, T, Section, Input, wrap } from "./ui";
 import { cancel, deviceToken } from "./device";
+import { dim } from "./tokens";
 type Session = { user: { email: string; id: string } } | null;
 type Cloud = { revision: number; p?: Profile };
 function useSession() {
@@ -112,7 +113,7 @@ export function Account() {
     if (action === "restore" && cloud.p) {
       for (const id of Object.keys(p.plans)) await cancel(id);
       set(cloud.p);
-      say("Restored. Set any device reminders again in Calendar.");
+      say("Restored. Set any device reminders again from your plan.");
     } else
       try {
         await api("/me/profile", {

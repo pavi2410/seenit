@@ -11,9 +11,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, ChevronRight, X, type LucideIcon } from "lucide-react-native";
-import { Button, dim, row, T } from "./ui";
-
-export const line = "#ffffff18";
+import { Button, row, T } from "./ui";
+import { room, seat, screen, soft, dim, line, press, scrim } from "./tokens";
 
 export function Sheet({
   title,
@@ -22,7 +21,7 @@ export function Sheet({
   children,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   close: () => void;
   children: ReactNode;
 }) {
@@ -37,7 +36,7 @@ export function Sheet({
           flex: 1,
           justifyContent: wide ? "center" : "flex-end",
           alignItems: "center",
-          backgroundColor: "#030509b8",
+          backgroundColor: scrim,
         }}
       >
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
@@ -50,7 +49,7 @@ export function Sheet({
             borderTopLeftRadius: 24,
             borderTopRightRadius: 24,
             paddingBottom: wide ? 8 : Math.max(insets.bottom, 10),
-            backgroundColor: "#191b22",
+            backgroundColor: seat,
             overflow: "hidden",
             borderWidth: 1,
             borderColor: line,
@@ -69,9 +68,11 @@ export function Sheet({
               <T variant="heading" size={22}>
                 {title}
               </T>
-              <T size={13} color={dim} numberOfLines={1}>
-                {subtitle}
-              </T>
+              {!!subtitle && (
+                <T size={13} color={dim} numberOfLines={1}>
+                  {subtitle}
+                </T>
+              )}
             </View>
             <Button name="Close" icon={X} style={{ borderRadius: 24 }} on={close} />
           </View>
@@ -114,12 +115,12 @@ export function Shortcut({
         alignItems: "center",
         justifyContent: "center",
         gap: 4,
-        backgroundColor: pressed || hovered ? "#ffffff0e" : "transparent",
+        backgroundColor: pressed || hovered ? press : "transparent",
         opacity: pressed ? 0.65 : 1,
       })}
     >
-      <Icon size={21} color={active || "#ececf1"} />
-      <T weight="bold" size={12} color={active || "#d4d4dc"}>
+      <Icon size={21} color={active || screen} />
+      <T weight="bold" size={12} color={active || soft}>
         {text}
       </T>
     </Pressable>
@@ -145,7 +146,7 @@ export function Item({
   external?: boolean;
   arrow?: boolean;
 }) {
-  const color = accent || "#f0f0f6";
+  const color = accent || screen;
   return (
     <Pressable
       accessibilityRole={external ? "link" : "button"}
@@ -159,7 +160,7 @@ export function Item({
         paddingVertical: 12,
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: line,
-        backgroundColor: pressed || hovered ? "#ffffff0c" : "transparent",
+        backgroundColor: pressed || hovered ? press : "transparent",
       })}
     >
       {Icon && <Icon color={color} size={20} />}
@@ -184,14 +185,16 @@ export function Choices({
   value,
   choose,
   accent,
+  track = room,
 }: {
   options: { label: string; value: string }[];
   value: string;
   choose: (value: string) => void;
   accent: string;
+  track?: string;
 }) {
   return (
-    <View style={{ ...row, gap: 3, backgroundColor: "#0e1016", borderRadius: 14, padding: 4 }}>
+    <View style={{ ...row, gap: 3, backgroundColor: track, borderRadius: 26, padding: 4 }}>
       {options.map((o) => {
         const selected = value === o.value;
         return (
@@ -199,23 +202,20 @@ export function Choices({
             key={o.value}
             accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
+            aria-checked={selected}
             onPress={() => choose(o.value)}
             style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
               flex: 1,
               minHeight: 43,
               alignItems: "center",
               justifyContent: "center",
-              borderRadius: 11,
-              backgroundColor: selected
-                ? accent + "24"
-                : pressed || hovered
-                  ? "#ffffff12"
-                  : "transparent",
+              borderRadius: 22,
+              backgroundColor: selected ? accent + "24" : pressed || hovered ? line : "transparent",
             })}
           >
             <T
               weight="bold"
-              color={selected ? accent : "#c0c1ca"}
+              color={selected ? accent : soft}
               size={13}
               style={{ textAlign: "center" }}
             >

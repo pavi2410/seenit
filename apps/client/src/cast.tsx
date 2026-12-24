@@ -5,10 +5,11 @@ import { router } from "expo-router";
 import { ArtworkLink } from "./artwork-motion";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import type { Title } from "@seenit/core";
-import { T, dim, row, open } from "./ui";
+import { T, row, open } from "./ui";
 import { Item, Sheet } from "./title-controls";
 import { portraits, credits, fileKey, type Portrait } from "./portraits";
 import { ExternalLink } from "lucide-react-native";
+import { aisle, soft, dim, line } from "./tokens";
 
 export function Face({
   name,
@@ -40,11 +41,11 @@ export function Face({
         aspectRatio: size ? 0.8 : 1,
         borderRadius: size ? 20 : 100,
         overflow: "hidden",
-        backgroundColor: "#272932",
+        backgroundColor: aisle,
         justifyContent: "center",
         alignItems: "center",
         borderWidth: accent ? 2 : 1,
-        borderColor: accent || "#ffffff18",
+        borderColor: accent || line,
       }}
     >
       {url && failed !== url ? (
@@ -58,7 +59,7 @@ export function Face({
         />
       ) : (
         !loading && (
-          <T weight="bold" size={21} color={accent || "#cbceda"}>
+          <T weight="bold" size={21} color={accent || soft}>
             {initials}
           </T>
         )

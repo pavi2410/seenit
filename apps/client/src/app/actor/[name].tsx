@@ -14,9 +14,10 @@ import { api, catalog, toggle, url, useLibrary } from "../../data";
 import { useArtworkTarget } from "../../artwork-motion";
 import { useActions } from "../../actions";
 import { useAccent } from "../../theme";
-import { Art, Button, T, row, wrap, dim, ink, open } from "../../ui";
+import { Art, Button, T, row, wrap, open } from "../../ui";
 import { Paragraph, PosterGrid } from "../../loading";
-import { Poster } from "../../home";
+import { Poster } from "../../posters";
+import { room, aisle, soft, dim, scrim } from "../../tokens";
 
 export default function ActorRoute() {
   const { name, personId } = useLocalSearchParams<{ name: string; personId?: string }>();
@@ -103,7 +104,7 @@ export default function ActorRoute() {
     <View style={{ gap: 10, maxWidth: 680, width: "100%" }}>
       {profileLoading && !bio && <Paragraph label="Loading biography" />}
       {!!bio && (
-        <T size={small ? 14 : 15} color="#e1e1e6" style={{ lineHeight: 22 }}>
+        <T size={small ? 14 : 15} color={soft} style={{ lineHeight: 22 }}>
           {intro}
         </T>
       )}
@@ -150,7 +151,7 @@ export default function ActorRoute() {
     </View>
   );
   return (
-    <View style={{ flex: 1, backgroundColor: ink }}>
+    <View style={{ flex: 1, backgroundColor: room }}>
       <EdgeScrollView
         onScroll={(e) => {
           art.scrollY.current = e.nativeEvent.contentOffset.y;
@@ -187,21 +188,21 @@ export default function ActorRoute() {
               </View>
             )}
             <LinearGradient
-              colors={[ink, ink + "ab", ink + "20"]}
+              colors={[room, room + "ab", room + "20"]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={StyleSheet.absoluteFill}
             />
             <LinearGradient
-              colors={["transparent", ink + "6b", ink]}
+              colors={["transparent", room + "6b", room]}
               style={StyleSheet.absoluteFill}
             />
           </View>
           <Button
             name="Back"
             icon={ArrowLeft}
-            on={() => (router.canGoBack() ? router.back() : router.replace("/discover"))}
-            style={{ alignSelf: "flex-start", borderRadius: 24, backgroundColor: "#090a0fbc" }}
+            on={() => (router.canGoBack() ? router.back() : router.replace("/find"))}
+            style={{ alignSelf: "flex-start", borderRadius: 24, backgroundColor: scrim }}
           />
           <View style={{ ...row, gap: small ? 18 : 32 }}>
             <Face
@@ -229,7 +230,7 @@ export default function ActorRoute() {
                 primary={!favourite}
                 active={favourite}
                 on={() => set({ actors: toggle(p.actors, name) })}
-                style={{ borderRadius: 25, backgroundColor: favourite ? "#24292b" : accent }}
+                style={{ borderRadius: 25, backgroundColor: favourite ? aisle : accent }}
               />
             </View>
           </View>
@@ -308,7 +309,7 @@ export default function ActorRoute() {
                       padding: 6,
                     }}
                   >
-                    <Check color={ink} size={16} />
+                    <Check color={room} size={16} />
                   </View>
                 )}
               </View>
@@ -321,7 +322,7 @@ export default function ActorRoute() {
               onPress={() => open("https://www.wikidata.org/wiki/" + publicId)}
             >
               <T color={dim} size={12}>
-                Acting credits from Wikidata ↗
+                Acting credits from Wikidata
               </T>
             </Pressable>
           )}

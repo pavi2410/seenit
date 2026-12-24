@@ -27,8 +27,9 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { bannerPosition, ink } from "./ui";
+import { bannerPosition } from "./ui";
 import { artworkFrame, visibleFrame, type Frame } from "./artwork-frame";
+import { room } from "./tokens";
 
 const liftDuration = 85;
 type Element = React.ComponentRef<typeof View>;
@@ -124,7 +125,7 @@ function MovingArtwork({ motion, done }: { motion: Motion; done: () => void }) {
   }));
   return (
     <Animated.View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill, fade]}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: ink }, shade]} />
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: room }, shade]} />
       <Animated.View style={[{ position: "absolute", overflow: "hidden" }, frame]}>
         <Image
           source={card.uri}

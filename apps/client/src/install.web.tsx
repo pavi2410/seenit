@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { ChevronDown, ChevronUp, Download } from "lucide-react-native";
-import { Button, T, dim, row } from "./ui";
+import { Button, T, row } from "./ui";
+import { dim, line } from "./tokens";
 
 declare global {
   interface Window {
@@ -68,7 +69,7 @@ export function Install() {
   }
   const Chevron = expanded ? ChevronUp : ChevronDown;
   return (
-    <View style={{ paddingHorizontal: 18, borderTopWidth: 1, borderColor: "#ffffff12" }}>
+    <View style={{ paddingHorizontal: 18, borderTopWidth: 1, borderColor: line }}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}

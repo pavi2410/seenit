@@ -2,10 +2,11 @@ import { View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Block, Loading, Paragraph } from "./loading";
-import { ink, row } from "./ui";
+import { row } from "./ui";
+import { room, seat, aisle } from "./tokens";
 
 export function bannerHeight(width: number, height: number) {
-  return Math.max(288, Math.min(420, height * 0.5, width * 0.74));
+  return Math.round(Math.max(288, Math.min(420, height * 0.5, width * 0.74)));
 }
 
 export function LoadingCast() {
@@ -19,8 +20,8 @@ export function LoadingCast() {
               style={{
                 width: "82%",
                 aspectRatio: 1,
-                borderRadius: 100,
-                backgroundColor: "#30333e",
+                borderRadius: 50,
+                backgroundColor: aisle,
               }}
             />
             <Block width="80%" />
@@ -57,8 +58,8 @@ export function LoadingEpisodes({
               width: "32%",
               maxWidth: 182,
               aspectRatio: 16 / 9,
-              borderRadius: 10,
-              backgroundColor: "#30333e",
+              borderRadius: 5,
+              backgroundColor: aisle,
             }}
           />
           <View style={{ flex: 1, gap: 10 }}>
@@ -79,7 +80,7 @@ export function LoadingTitle({ gutter, series }: { gutter: number; series: boole
     <>
       <View>
         <LinearGradient
-          colors={["#222531", "#171923", ink]}
+          colors={[seat, seat, room]}
           style={{
             height: bannerHeight(width, height) + top,
             justifyContent: "flex-end",
@@ -102,7 +103,7 @@ export function LoadingTitle({ gutter, series }: { gutter: number; series: boole
             paddingBottom: wide ? 24 : 12,
           }}
         >
-          <Block width={wide ? "44%" : "100%"} height={52} radius={15} />
+          <Block width={wide ? "44%" : "100%"} height={52} radius={26} />
           <View
             style={{
               ...row,

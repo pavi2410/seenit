@@ -66,6 +66,8 @@ test("the worker limits offline responses to app navigation and exported assets"
   }
   for (const path of [
     "/",
+    "/find?search=1",
+    "/mine?view=library",
     "/discover?search=1",
     "/title/tv-tt14688458",
     "/actor/A%20B",

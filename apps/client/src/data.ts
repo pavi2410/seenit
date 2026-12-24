@@ -116,6 +116,17 @@ export const label = (t: Title, i: number) =>
         ? "Caught up"
         : "Series"
     : "Movie";
+export const episodeLabel = (t: Title, i: number) =>
+  t.episodes[i] ? "Season " + t.episodes[i].s + ", episode " + t.episodes[i].e : label(t, i);
+// Position within the current season, used by progress bars.
+export function seasonProgress(t: Title, i: number) {
+  const ep = t.episodes[i];
+  if (!ep) return;
+  const season = t.episodes.filter((x) => x.s === ep.s);
+  return { total: season.length, seen: season.indexOf(ep) };
+}
+export const clock = (n: number) =>
+  new Date(n).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(url + path, { ...init, credentials: "include" });
   if (!r.ok) throw new Error("Request failed (" + r.status + ")");

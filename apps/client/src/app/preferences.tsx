@@ -26,10 +26,11 @@ import { Account } from "../account";
 import { countries, genres, languages, services, toggle, url, useLibrary } from "../data";
 import { cancel } from "../device";
 import { Install } from "../install";
-import { Button, T, dim, ink, lime, row, wrap } from "../ui";
+import { Button, T, row, wrap } from "../ui";
+import { room, seat, aisle, screen, soft, dim, bulb, line, press } from "../tokens";
 
 const subscriptions = "Subscriptions";
-const divider = "#ffffff12";
+const divider = line;
 const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -38,7 +39,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
       <T variant="heading" size={20}>
         {title}
       </T>
-      <View style={{ borderRadius: 18, overflow: "hidden", backgroundColor: "#181a21" }}>
+      <View style={{ borderRadius: 18, overflow: "hidden", backgroundColor: seat }}>
         {children}
       </View>
     </View>
@@ -71,7 +72,7 @@ function Toggle({
             width: 40,
             padding: 3,
             borderRadius: 12,
-            backgroundColor: value ? lime : "#494c58",
+            backgroundColor: value ? bulb : aisle,
             alignItems: value ? "flex-end" : "flex-start",
           }}
         >
@@ -80,7 +81,7 @@ function Toggle({
               width: 17,
               height: 17,
               borderRadius: 9,
-              backgroundColor: value ? ink : "#f1f2f7",
+              backgroundColor: value ? room : screen,
             }}
           />
         </View>
@@ -148,10 +149,10 @@ function Choice({
           minHeight: 60,
           paddingHorizontal: 18,
           paddingVertical: 12,
-          backgroundColor: pressed || hovered ? "#ffffff08" : "transparent",
+          backgroundColor: pressed || hovered ? press : "transparent",
         })}
       >
-        <Icon size={20} color={expanded ? lime : dim} />
+        <Icon size={20} color={expanded ? bulb : dim} />
         <View
           style={{
             flex: 1,
@@ -164,14 +165,14 @@ function Choice({
             {title}
           </T>
           <T
-            color={selected.length ? "#d1d3dd" : dim}
+            color={selected.length ? soft : dim}
             numberOfLines={1}
             style={compact ? undefined : { flex: 1, textAlign: "right" }}
           >
             {summary}
           </T>
         </View>
-        <Chevron size={18} color={expanded ? lime : dim} />
+        <Chevron size={18} color={expanded ? bulb : dim} />
       </Pressable>
       {expanded && (
         <View style={{ paddingHorizontal: 14, paddingBottom: 16, gap: 12 }}>
@@ -198,21 +199,17 @@ function Choice({
                       paddingHorizontal: 10,
                       paddingVertical: 8,
                       borderRadius: 11,
-                      backgroundColor: checked
-                        ? "#d4fb5716"
-                        : pressed || hovered
-                          ? "#ffffff0c"
-                          : "transparent",
+                      backgroundColor: checked ? press : pressed || hovered ? press : "transparent",
                     })}
                   >
                     {checked ? (
-                      <Selected size={17} color={lime} />
+                      <Selected size={17} color={bulb} />
                     ) : (
-                      <Indicator size={17} color="#757986" />
+                      <Indicator size={17} color={dim} />
                     )}
                     <T
                       style={{ flex: 1 }}
-                      color={checked ? lime : "#e1e2ea"}
+                      color={checked ? bulb : soft}
                       weight={checked ? "bold" : "medium"}
                     >
                       {value}

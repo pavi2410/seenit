@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { row } from "./ui";
+import { aisle } from "./tokens";
 
 // Animate a whole section together. Individual shapes are decorative.
 export function Loading({
@@ -51,7 +52,7 @@ export function Block({
   height?: number;
   radius?: number;
 }) {
-  return <View style={{ width, height, borderRadius: radius, backgroundColor: "#363945" }} />;
+  return <View style={{ width, height, borderRadius: radius, backgroundColor: aisle }} />;
 }
 
 export function Paragraph({ label }: { label: string }) {
@@ -84,7 +85,7 @@ export function PosterGrid({
     >
       {Array.from({ length: cols * rows }, (_, i) => (
         <View key={i} style={{ width, gap: 12 }}>
-          <Block height={width * 1.5} radius={13} />
+          <Block height={width * 1.5} radius={5} />
           <Block width={i % 2 ? "68%" : "86%"} height={14} />
           <Block width="48%" height={10} />
         </View>
@@ -96,7 +97,7 @@ export function PosterGrid({
 export function ListRow({ label }: { label: string }) {
   return (
     <Loading label={label} style={{ ...row, paddingBottom: 13 }}>
-      <Block width={58} height={80} radius={8} />
+      <Block width={52} height={78} radius={5} />
       <View style={{ flex: 1, gap: 10 }}>
         <Block width="56%" height={14} />
         <Block width="32%" height={10} />

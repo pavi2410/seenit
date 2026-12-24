@@ -10,15 +10,15 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurTargetView, BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { ink } from "./ui";
+import { room } from "./tokens";
 
 type Props = ScrollViewProps & {
   ref?: Ref<ComponentRef<typeof ScrollView>>;
   header?: ReactNode;
   headerHeight?: number;
   footer?: ReactNode;
+  // Artwork runs under the status bar and header until the page scrolls past it.
   clearArtwork?: boolean;
-  nativeTabs?: boolean;
 };
 
 // Keep the controls first in focus order and mount the blur after its Android target.
@@ -29,15 +29,17 @@ export function EdgeScrollView({
   headerHeight = 0,
   footer,
   clearArtwork,
-  nativeTabs,
   contentContainerStyle,
   style,
+  onScroll,
   ...props
 }: Props) {
   const insets = useSafeAreaInsets();
   const target = useRef<ComponentRef<typeof View>>(null);
   const [tabHeight, setTabHeight] = useState(60);
+  const [past, setPast] = useState(false);
   const top = insets.top + headerHeight;
+  const clear = clearArtwork && !(header && past);
   const bottom = insets.bottom + (footer ? tabHeight : 0);
 
   function backdrop(edge: "top" | "bottom", height: number, controls: boolean) {
@@ -53,7 +55,7 @@ export function EdgeScrollView({
           blurMethod: "dimezisBlurViewSdk31Plus" as const,
         })}
       >
-        <View style={{ flex: 1, backgroundColor: controls ? "#0c0d117a" : "#0c0d1140" }} />
+        <View style={{ flex: 1, backgroundColor: controls ? room + "7a" : room + "40" }} />
       </BlurView>
     );
   }
@@ -69,6 +71,11 @@ export function EdgeScrollView({
         <ScrollView
           {...props}
           ref={ref}
+          onScroll={(event) => {
+            onScroll?.(event);
+            if (clearArtwork && header) setPast(event.nativeEvent.contentOffset.y > 160);
+          }}
+          scrollEventThrottle={32}
           contentInsetAdjustmentBehavior="never"
           automaticallyAdjustsScrollIndicatorInsets={false}
           scrollIndicatorInsets={{ top, bottom }}
@@ -79,20 +86,20 @@ export function EdgeScrollView({
           ]}
           contentContainerStyle={[
             contentContainerStyle,
-            { paddingTop: header ? top : 0, paddingBottom: bottom + 56 },
+            { paddingTop: header && !clearArtwork ? top : 0, paddingBottom: bottom + 56 },
           ]}
         />
       </BlurTargetView>
-      {clearArtwork
+      {clear
         ? top > 0 && (
             <LinearGradient
               pointerEvents="none"
-              colors={["#05060866", "transparent"]}
+              colors={[room + "66", "transparent"]}
               style={[styles.overlay, { top: 0, height: top + 24 }]}
             />
           )
         : backdrop("top", top, !!header)}
-      {!clearArtwork && !nativeTabs && backdrop("bottom", bottom, !!footer)}
+      {(!clearArtwork || !!footer) && backdrop("bottom", bottom, !!footer)}
       {footer && (
         <View
           style={[styles.overlay, { bottom: insets.bottom }]}
@@ -106,7 +113,7 @@ export function EdgeScrollView({
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: ink },
+  page: { flex: 1, backgroundColor: room },
   overlay: { position: "absolute", left: 0, right: 0, overflow: "hidden" },
   header: { top: 0, zIndex: 1, justifyContent: "center" },
 });
